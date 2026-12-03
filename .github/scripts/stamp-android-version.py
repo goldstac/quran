@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 VERSION_PATTERN = re.compile(
-    r"^(\d+)\.(\d+)\.(\d+)(?:-(pre-)?(alpha|beta|rc)\.(\d+))?$"
+    r"^(\d+)\.(\d+)\.(\d+)(?:-(pre-)?(alpha|beta|rc)(?:\.(\d+))?)?$"
 )
 # Each pre-release stage owns a disjoint range of stage values so versionCode
 # stays monotonic across stage changes: pre-alpha < alpha < beta < rc < final.
@@ -25,7 +25,7 @@ def version_code(version):
     if stage is None:
         stage_value = 9999
     else:
-        stage_number = int(stage_number)
+        stage_number = int(stage_number) if stage_number else 1
         if not 1 <= stage_number <= STAGE_MAX:
             raise ValueError(f"pre-release number is outside the supported range: {version}")
         stage_value = STAGE_OFFSETS[("pre-" if pre_prefix else "") + stage] + stage_number
