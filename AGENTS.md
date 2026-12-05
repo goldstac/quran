@@ -40,6 +40,7 @@ Work is split by session: this repo's sessions own the app, a separate session o
   - `feat(api): add range-aware audio proxy for seeking`
   - `style(ui): restyle player bar to spotify-dark theme`
 - Only commit when the user explicitly asks. Stage only intended files (`git add <file>`), never secrets. Inspect `git status` / `git diff` before committing. Do not update git config or force-push.
+- Co-author trailers: when the active model is a ChatGPT model (for example, GPT-6-Luna), add `Co-authored-by: Codex <codex@openai.com>`. When using a model from another provider, do not add any co-author trailer.
 
 ## Critical Gotchas
 
