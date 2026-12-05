@@ -316,6 +316,49 @@ matching section and note the platform when it is not cross-platform.
 
 ## Done
 
+- [x] Redesigned the Quran section into a reading-first hub (2026-12-05,
+  uncommitted on `development`, stacked on the full-screen player work below:
+  `web/ts/app.ts`, `web/static/app.js`, `web/static/style.css`,
+  `web/templates/index.html`, `AGENTS.md`, this board). The sticky header now
+  has a Read (default) / Listen switch persisted as `ns_qmode`. Read mode is a
+  home screen with a "Continue reading" card for the last read surah, a surah
+  search with a live count, and a responsive card grid (1 column on phones,
+  2 columns at 560-768px, auto-fill on desktop); a card opens the dedicated
+  reader, its play button plays that surah without leaving the grid. The reader
+  has its own All surahs back button, Listen button, the unified surah head +
+  translation card, the ayah list with translation toggle/seek, and prev/next
+  surah buttons at the bottom. Listen mode keeps the reciter rail, Play all and
+  shuffle, the surah list, and gained its own loading/retry states. Reading is
+  now truly decoupled from playback: `syncQuranTranslation()` no longer adopts
+  the playing chapter, so choosing a surah in the reader while another one
+  plays stays put (highlighting still only appears when the playing chapter
+  matches), and starting playback never moves the reading position. Added
+  English + Tamil strings for every new label and bumped the `app.js` cache key
+  to `?v=np-8`. Verified: `npm run build`, 28 pytest tests, `mypy web/app.py`
+  and the app import all pass; in the running app opened a card, searched the
+  grid, toggled translation, tapped an ayah to seek, used ayah prev/next and
+  prev/next surah, played a card and Play all, switched reciters, opened the
+  surah picker (selection stays while another surah plays), switched to Tamil
+  and back, and swept 320/390/560/600/768/820/1024/1440 widths via CDP device
+  emulation with no horizontal overflow (this also caught and fixed `.qs-card`
+  grid overflow on phones). Android embeds the same `web/` files, so no
+  `server.rs` change was needed. Noted on the website repo's task board so the
+  site can advertise the reading-first Quran section when this ships.
+- [x] Full-screen now-playing player (2026-12-05, uncommitted on `development`:
+  `web/ts/app.ts`, `web/static/app.js`, `web/static/style.css`,
+  `web/templates/index.html`, plus this board and `AGENTS.md`). Playing a track
+  now slides up a Spotify-style `#now-playing` screen: blurred artwork backdrop,
+  big cover, centered title/artist, own seek and volume sliders kept in sync
+  with the bar, large play plus shuffle/prev/next/loop/stop, like, download and
+  YouTube actions proxied to the existing bar buttons, a queue drawer built
+  from the real queue starting at the current track, and a 2px progress line on
+  the mini bar. English + Tamil strings added. Verified in the running web app
+  at 127.0.0.1:5000: opens on play and from the bar, seek drag seeked and
+  mirrored both sliders, volume mirrored and changed the icon, queue jumped to
+  the picked surah without closing the screen, Escape closed it, stop reset the
+  bar and closed it, `npm run build` + 28 pytest tests pass. The Android build
+  embeds these same files, so no `server.rs` change was needed. Not visually
+  tested on a phone yet (no viewport control in this session).
 - [x] `stamp-android-version.py` now accepts a bare prerelease stage (2026-11-21). A tag like `v1.2.1-beta`, `v1.2.1-alpha` or `v1.2.1-rc` no longer fails the Android build: the stage number is optional in `VERSION_PATTERN` and defaults to 1, so `1.2.1-beta` and `1.2.1-beta.1` both stamp versionCode 102012001. Verified with `--dry-run` across bare and numbered stages (invalid stages and out-of-range numbers still raise).
 - [x] Released the new beta: `v1.2.1-beta.1` (2026-11-21). Versions bumped to 1.2.1-beta.1 in `package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`; the bump is committed as `289a97e` and pushed to `development`. Pre-tag notes smoke test passed (run 44852160740, dispatch on `development`). The first cut of the tag, `v1.2.1-beta`, failed the Android build in the `Build android` job: `.github/scripts/stamp-android-version.py` rejects a bare `-beta` without a number (`ValueError: unsupported Android version: 1.2.1-beta`), so the tag was retargeted to `v1.2.1-beta.1` (the script accepts a numbered beta: stage offset 2000 + 1, versionCode 102012001). Tag `v1.2.1-beta.1` pushed to `origin`; the Release workflow is running on the tag (https://github.com/goldstac/quran/actions/runs/44853172918) and its release job creates the GitHub release when the pipeline completes.
 - [x] Removed the Discord bot integration entirely (2026-11-20, uncommitted on

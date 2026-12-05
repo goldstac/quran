@@ -61,7 +61,15 @@ const I18N = {
         'provided.empty_sub': 'New nasheeds will appear here as they are added to the catalog.',
         'provided.err_title': 'Catalog unavailable',
         'provided.err_sub': 'Could not load provided nasheeds. Check your connection and try again.',
-        'quran.sub': 'Listen to the Quran',
+        'quran.sub': 'Read and listen to the Quran',
+        'quran.mode_read': 'Read',
+        'quran.mode_listen': 'Listen',
+        'quran.continue': 'Continue reading',
+        'quran.all_surahs': 'All surahs',
+        'quran.listen_surah': 'Listen',
+        'quran.grid_ph': 'Search surahs by name or number',
+        'quran.grid_count': '{n} surahs',
+        'quran.grid_count_of': '{a} of {b} surahs',
         'quran.play_all': 'Play all surahs',
         'quran.shuffle': 'Shuffle play',
         'quran.reciter': 'Reciter',
@@ -114,6 +122,15 @@ const I18N = {
         'player.dl_mp3': 'Download MP3',
         'player.dl_active': 'Downloading, click to cancel',
         'player.dl_done': 'Downloaded, click to remove',
+        'np.now_playing': 'Now playing',
+        'np.open': 'Open player',
+        'np.close': 'Close',
+        'np.queue': 'Queue',
+        'np.queue_sub': '{n} in queue',
+        'np.queue_empty': 'Nothing queued. Play a surah or nasheed and it shows up here.',
+        'np.play_pause': 'Play or pause',
+        'np.source_quran': 'Quran',
+        'np.source_nasheed': 'Nasheed',
         'row.play': 'Play',
         'row.like': 'Like',
         'row.add_pl': 'Add to playlist',
@@ -305,7 +322,15 @@ const I18N = {
         'provided.empty_sub': 'புதிய நஷீத்கள் பட்டியலில் சேர்க்கப்படும்போது இங்கே தோன்றும்.',
         'provided.err_title': 'பட்டியல் கிடைக்கவில்லை',
         'provided.err_sub': 'வழங்கப்பட்ட நஷீத்களை ஏற்ற முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
-        'quran.sub': 'திருக்குர்ஆனைக் கேளுங்கள்',
+        'quran.sub': 'திருக்குர்ஆனைப் படியுங்கள், கேளுங்கள்',
+        'quran.mode_read': 'படிக்க',
+        'quran.mode_listen': 'கேட்க',
+        'quran.continue': 'தொடர்ந்து படிக்க',
+        'quran.all_surahs': 'அனைத்து சூராக்கள்',
+        'quran.listen_surah': 'கேள்',
+        'quran.grid_ph': 'பெயர் அல்லது எண்ணால் சூராக்களைத் தேடு',
+        'quran.grid_count': '{n} சூராக்கள்',
+        'quran.grid_count_of': '{b} சூராக்களில் {a}',
         'quran.play_all': 'அனைத்து சூராக்களையும் இயக்கு',
         'quran.shuffle': 'கலைத்து இயக்கு',
         'quran.reciter': 'ஓதுபவர்',
@@ -358,6 +383,15 @@ const I18N = {
         'player.dl_mp3': 'MP3 பதிவிறக்கு',
         'player.dl_active': 'பதிவிறக்குகிறது, ரத்து செய்ய அழுத்துங்கள்',
         'player.dl_done': 'பதிவிறக்கம் முடிந்தது, நீக்க அழுத்துங்கள்',
+        'np.now_playing': 'இப்போது இயங்குகிறது',
+        'np.open': 'பிளேயரைத் திற',
+        'np.close': 'மூடு',
+        'np.queue': 'வரிசை',
+        'np.queue_sub': 'வரிசையில் {n}',
+        'np.queue_empty': 'வரிசையில் எதுவும் இல்லை. சூரா அல்லது நஷீத் இயக்கினால் இங்கே தோன்றும்.',
+        'np.play_pause': 'இயக்கு அல்லது நிறுத்து',
+        'np.source_quran': 'குர்ஆன்',
+        'np.source_nasheed': 'நஷீத்',
         'row.play': 'இயக்கு',
         'row.like': 'பிடித்தது',
         'row.add_pl': 'பிளேலிஸ்டில் சேர்',
@@ -528,6 +562,7 @@ function refreshForLang() {
     renderQuranList();
     renderQuranReadHead();
     syncQuranTranslation();
+    applyQuranMode(quranMode, false);
     syncSortUI();
     scRenderRows(false);
     loadLibraryCounts();
@@ -960,6 +995,9 @@ const $seekOrigin = $('#progress-bar');
 const seek = new Slider($seekOrigin);
 const $volOrigin = $('#volume-bar');
 const vol = new Slider($volOrigin);
+const npSeek = new Slider($('#np-seek'));
+const npVol = new Slider($('#np-vol'));
+const npEl = $('#now-playing');
 // --- NAVIGATION ---
 function setSidebarOpen(open) {
     $('#sidebar').classList.toggle('open', open);
@@ -1029,6 +1067,154 @@ function quranSongs() {
     const reciterId = currentQuranReciterId();
     return quranChapters.map((ch) => buildQuranSong(ch, reciterId));
 }
+let quranMode = load('ns_qmode', 'read') === 'listen' ? 'listen' : 'read';
+let quranReaderOpen = false;
+function quranChapterMeta(ch) {
+    const place = ch.revelation_place
+        ? t(ch.revelation_place.toLowerCase() === 'makkah' ? 'quran.makkah' : 'quran.madinah')
+        : '';
+    return [ch.translated_name?.name || ch.name_complex || '', place, t('quran.n_ayahs', { n: ch.verses_count })]
+        .filter(Boolean)
+        .join(' · ');
+}
+function matchesChapter(ch, term) {
+    if (!term)
+        return true;
+    const plain = term.replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+    const norm = (s) => s.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+    return (String(ch.id).includes(term) ||
+        norm(ch.name_simple).includes(plain) ||
+        ch.name_arabic.includes(term) ||
+        norm(ch.name_complex || '').includes(plain) ||
+        norm(ch.translated_name?.name || '').includes(plain));
+}
+function makeSurahCard(ch) {
+    const card = document.createElement('div');
+    card.className = 'qs-card';
+    card.dataset.id = String(ch.id);
+    if (ch.id === readChapterId)
+        card.classList.add('current');
+    card.innerHTML = `
+    <button class="qs-main" type="button">
+      <span class="qs-medallion">${esc(String(ch.id))}</span>
+      <span class="qs-text">
+        <span class="qs-name">${esc(ch.name_simple)}<span class="qs-ar" dir="rtl">${esc(ch.name_arabic)}</span></span>
+        <span class="qs-meta">${esc(quranChapterMeta(ch))}</span>
+      </span>
+    </button>
+    <button class="qs-play" type="button" title="${esc(t('quran.listen_surah'))}" aria-label="${esc(t('quran.listen_surah'))}">
+      <i class="fa-solid fa-play"></i>
+    </button>`;
+    card.querySelector('.qs-main').addEventListener('click', () => openQuranReader(ch.id));
+    card.querySelector('.qs-play').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const songs = quranSongs();
+        const song = songs.find((s) => s.chapter_id === ch.id);
+        if (song)
+            playSong(song, songs.indexOf(song), 'quran');
+    });
+    return card;
+}
+function renderQuranGrid() {
+    const grid = $('#quran-grid');
+    const empty = $('#quran-grid-empty');
+    if (!quranLoaded || !quranChapters.length) {
+        grid.innerHTML = '';
+        return;
+    }
+    const term = $('#quran-filter').value.trim().toLowerCase();
+    const chapters = quranChapters.filter((c) => matchesChapter(c, term));
+    grid.innerHTML = '';
+    if (!chapters.length) {
+        grid.style.display = 'none';
+        empty.style.display = '';
+        $('#quran-grid-empty-text').textContent = t('quran.no_match', { q: term });
+    }
+    else {
+        empty.style.display = 'none';
+        grid.style.display = '';
+        chapters.forEach((ch) => grid.appendChild(makeSurahCard(ch)));
+    }
+    $('#quran-home-count').textContent = term
+        ? t('quran.grid_count_of', { a: chapters.length, b: quranChapters.length })
+        : t('quran.grid_count', { n: quranChapters.length });
+}
+function renderQuranListenList() {
+    const list = $('#quran-list');
+    if (!quranLoaded || !quranChapters.length) {
+        list.style.display = 'none';
+        return;
+    }
+    $('#quran-listen-loading').style.display = 'none';
+    $('#quran-listen-fail').style.display = 'none';
+    list.style.display = '';
+    renderList('quran-list', quranSongs(), 'quran');
+}
+function renderContinueCard() {
+    const card = $('#quran-continue-card');
+    const ch = readerChapter();
+    if (!quranLoaded || !ch) {
+        card.classList.add('hidden');
+        return;
+    }
+    card.classList.remove('hidden');
+    $('#quran-continue-name').textContent = `${ch.id}. ${ch.name_simple}`;
+    $('#quran-continue-ar').textContent = ch.name_arabic;
+    $('#quran-continue-meta').textContent = quranChapterMeta(ch);
+}
+function updateQuranSubtitle() {
+    const sub = $('#quran-subtitle');
+    if (quranReaderOpen && quranMode === 'read') {
+        const ch = readerChapter();
+        sub.textContent = ch ? quranChapterMeta(ch) : t('quran.sub');
+        return;
+    }
+    if (quranMode === 'listen' && quranLoaded && quranChapters.length) {
+        sub.textContent = t('quran.count_reciter', { n: quranChapters.length, r: quranReciterName(quranReciterId) });
+        return;
+    }
+    sub.textContent = quranLoaded && quranChapters.length
+        ? t('quran.grid_count', { n: quranChapters.length })
+        : t('quran.sub');
+}
+function applyQuranMode(mode, persist = true) {
+    quranMode = mode;
+    if (persist)
+        store('ns_qmode', mode);
+    $$('.quran-mode-btn').forEach((b) => {
+        const on = b.dataset.qmode === mode;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const readerVisible = mode === 'read' && quranReaderOpen;
+    $('#quran-read-home').classList.toggle('hidden', mode !== 'read' || readerVisible);
+    $('#quran-reader').classList.toggle('hidden', !readerVisible);
+    $('#quran-listen').classList.toggle('hidden', mode !== 'listen');
+    updateQuranSubtitle();
+}
+function renderQuranRowHighlights() {
+    $$('#quran-grid .qs-card').forEach((el) => {
+        el.classList.toggle('current', Number(el.dataset.id) === readChapterId);
+    });
+}
+function openQuranReader(id) {
+    if (!quranChapters.some((c) => c.id === id))
+        return;
+    quranReaderOpen = true;
+    setReadChapter(id);
+    applyQuranMode('read');
+    renderQuranRowHighlights();
+    requestAnimationFrame(() => {
+        $('#quran-view').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+}
+function closeQuranReader() {
+    quranReaderOpen = false;
+    applyQuranMode('read');
+    requestAnimationFrame(() => {
+        $('#quran-view').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+}
 function renderQuranList() {
     const filterRow = $('#quran-filter-row');
     if (quranLoaded && quranChapters.length) {
@@ -1036,33 +1222,20 @@ function renderQuranList() {
     }
     else {
         filterRow.style.display = 'none';
-        quranFilterInput.value = '';
+        $('#quran-filter').value = '';
         $('#quran-filter-clear').style.display = 'none';
     }
-    const term = quranFilterInput.value.trim().toLowerCase();
-    const songs = term
-        ? quranSongs().filter((s) => {
-            const ch = quranChapters.find((c) => c.id === s.chapter_id);
-            return (String(s.chapter_id).includes(term) ||
-                (!!ch &&
-                    (ch.name_simple.toLowerCase().includes(term) ||
-                        ch.name_arabic.includes(term) ||
-                        (ch.name_complex || '').toLowerCase().includes(term) ||
-                        (ch.translated_name?.name || '').toLowerCase().includes(term))));
-        })
-        : quranSongs();
-    if (!songs.length) {
+    if (!quranLoaded || !quranChapters.length) {
         $('#quran-list').style.display = 'none';
-        $('#quran-empty').style.display = term ? 'none' : '';
         $('#quran-actions').classList.add('hidden');
-        $('#quran-subtitle').textContent = term ? t('quran.no_match', { q: term }) : t('quran.sub');
+        $('#quran-grid').innerHTML = '';
         return;
     }
-    $('#quran-empty').style.display = 'none';
-    $('#quran-list').style.display = '';
     $('#quran-actions').classList.remove('hidden');
-    $('#quran-subtitle').textContent = t('quran.count_reciter', { n: songs.length, r: quranReciterName(quranReciterId) });
-    renderList('quran-list', songs, 'quran');
+    renderQuranGrid();
+    renderQuranListenList();
+    renderContinueCard();
+    updateQuranSubtitle();
 }
 function syncQuranReciterUI(scrollIntoView = false) {
     const scroller = $('#quran-reciter-scroller');
@@ -1212,6 +1385,9 @@ function setReadChapter(id) {
         $('#quran-ayah-pos').textContent = '';
     }
     syncQuranTranslation();
+    renderContinueCard();
+    renderQuranRowHighlights();
+    renderQuranReadFoot();
 }
 function renderQuranReadHead() {
     const head = $('#quran-read-head');
@@ -1229,6 +1405,16 @@ function renderQuranReadHead() {
         : '';
     const bits = [ch.translated_name?.name || ch.name_complex || '', place, t('quran.n_ayahs', { n: ch.verses_count })].filter(Boolean);
     $('#quran-read-meta').textContent = bits.join(' · ');
+    renderQuranReadFoot();
+}
+function renderQuranReadFoot() {
+    const idx = quranChapters.findIndex((c) => c.id === readChapterId);
+    const prev = idx > 0 ? quranChapters[idx - 1] : null;
+    const next = idx >= 0 && idx < quranChapters.length - 1 ? quranChapters[idx + 1] : null;
+    $('#quran-prev-surah').toggleAttribute('disabled', !prev);
+    $('#quran-next-surah').toggleAttribute('disabled', !next);
+    $('#quran-prev-surah-name').textContent = prev ? prev.name_simple : '';
+    $('#quran-next-surah-name').textContent = next ? next.name_simple : '';
 }
 function showSurahPicker() {
     if (!quranChapters.length)
@@ -1280,7 +1466,7 @@ function showSurahPicker() {
           </span>
           <span class="surah-opt-ar" dir="rtl">${esc(c.name_arabic)}</span>`;
                 opt.addEventListener('click', () => {
-                    setReadChapter(c.id);
+                    openQuranReader(c.id);
                     finish();
                 });
                 list.appendChild(opt);
@@ -1333,12 +1519,6 @@ function syncQuranTranslation() {
     $$('.quran-trans-lang').forEach((b) => b.classList.toggle('active', b.dataset.lang === transLang));
     renderQuranReadHead();
     const body = $('#quran-trans-body');
-    if (currentSong?.kind === 'quran' && currentSong.chapter_id && readChapterId !== currentSong.chapter_id) {
-        readChapterId = currentSong.chapter_id;
-        store('ns_qread', String(readChapterId));
-        transLoadedKey = '';
-        transAyahIdx = -1;
-    }
     const ch = readChapterId;
     if (!ch) {
         transLoadedKey = '';
@@ -1385,6 +1565,11 @@ function syncQuranTranslation() {
             row.addEventListener('click', () => onAyahClick(v.num, data.verses.length));
             body.appendChild(row);
         });
+        if (!playingReadChapter()) {
+            $('#quran-ayah-pos').textContent = `1 / ${data.verses.length}`;
+            $('#ayah-prev').toggleAttribute('disabled', true);
+            $('#ayah-next').toggleAttribute('disabled', data.verses.length <= 1);
+        }
         highlightTransAyah(true);
     };
     const cached = transCache.get(key);
@@ -1462,7 +1647,7 @@ $('#ayah-jump').addEventListener('keydown', (e) => {
 const quranFilterInput = $('#quran-filter');
 quranFilterInput.addEventListener('input', () => {
     $('#quran-filter-clear').style.display = quranFilterInput.value ? '' : 'none';
-    renderQuranList();
+    renderQuranGrid();
 });
 quranFilterInput.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -1470,14 +1655,14 @@ quranFilterInput.addEventListener('keydown', (e) => {
         e.stopPropagation();
         quranFilterInput.value = '';
         $('#quran-filter-clear').style.display = 'none';
-        renderQuranList();
+        renderQuranGrid();
         quranFilterInput.blur();
     }
 });
 $('#quran-filter-clear').addEventListener('click', () => {
     quranFilterInput.value = '';
     $('#quran-filter-clear').style.display = 'none';
-    renderQuranList();
+    renderQuranGrid();
     quranFilterInput.focus();
 });
 function renderQuranReciterChips() {
@@ -1545,8 +1730,13 @@ async function loadQuran() {
         await quranLoadPromise;
         return;
     }
+    applyQuranMode(quranMode, false);
     $('#quran-loading').style.display = '';
+    $('#quran-listen-loading').style.display = '';
+    $('#quran-listen-fail').style.display = 'none';
     $('#quran-list').style.display = 'none';
+    $('#quran-grid').innerHTML = '';
+    $('#quran-grid-empty').style.display = 'none';
     $('#quran-empty').style.display = 'none';
     quranLoadPromise = (async () => {
         await loadQuranReciters();
@@ -1565,13 +1755,19 @@ async function loadQuran() {
             quranChapters = data.chapters || [];
             quranLoaded = true;
             $('#quran-loading').style.display = 'none';
+            $('#quran-empty').style.display = 'none';
             renderQuranList();
             renderQuranReadHead();
             syncQuranTranslation();
         }
         catch {
             $('#quran-loading').style.display = 'none';
+            $('#quran-listen-loading').style.display = 'none';
+            $('#quran-listen-fail').style.display = '';
             $('#quran-list').style.display = 'none';
+            $('#quran-grid').innerHTML = '';
+            $('#quran-filter-row').style.display = 'none';
+            $('#quran-home-count').textContent = '';
             $('#quran-empty').style.display = '';
             $('#quran-actions').classList.add('hidden');
         }
@@ -1625,6 +1821,33 @@ $('#quran-reciter-scroller').addEventListener('wheel', (e) => {
     }
 }, { passive: false });
 $('#quran-retry').addEventListener('click', () => void loadQuran());
+$('#quran-listen-retry').addEventListener('click', () => void loadQuran());
+$$('.quran-mode-btn').forEach((b) => b.addEventListener('click', () => applyQuranMode(b.dataset.qmode === 'listen' ? 'listen' : 'read')));
+$('#quran-reader-back').addEventListener('click', () => closeQuranReader());
+$('#quran-continue-card').addEventListener('click', () => {
+    if (readerChapter())
+        openQuranReader(readChapterId);
+});
+$('#quran-reader-listen').addEventListener('click', () => {
+    const ch = readerChapter();
+    if (!ch)
+        return;
+    const songs = quranSongs();
+    const song = songs.find((s) => s.chapter_id === ch.id);
+    if (song)
+        playSong(song, songs.indexOf(song), 'quran', false, false);
+});
+function stepQuranChapter(delta) {
+    const idx = quranChapters.findIndex((c) => c.id === readChapterId);
+    if (idx < 0)
+        return;
+    const next = quranChapters[idx + delta];
+    if (next)
+        openQuranReader(next.id);
+}
+$('#quran-prev-surah').addEventListener('click', () => stepQuranChapter(-1));
+$('#quran-next-surah').addEventListener('click', () => stepQuranChapter(1));
+applyQuranMode(quranMode, false);
 $('#quran-play').addEventListener('click', () => {
     const songs = quranSongs();
     if (!songs.length)
@@ -2121,8 +2344,7 @@ function makeRow(song, idx, ctx) {
         if (readBtn && song.chapter_id) {
             readBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                setReadChapter(song.chapter_id);
-                $('#quran-trans').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                openQuranReader(song.chapter_id);
             });
         }
     }
@@ -2185,8 +2407,10 @@ function dlBtnUi(btn, id) {
 }
 function refreshDl(id) {
     $$(`.track-row[data-id="${CSS.escape(id)}"] .dl-act`).forEach((b) => dlBtnUi(b, id));
-    if (currentSong && currentSong.id === id)
+    if (currentSong && currentSong.id === id) {
         dlBtnUi($('#dl-btn'), id);
+        dlBtnUi($('#np-dl'), id);
+    }
 }
 async function dlAction(song) {
     if (song.provided || song.id.startsWith('provided-')) {
@@ -2303,6 +2527,9 @@ function syncIcons() {
     $('#buf-icon').classList.toggle('hidden', !buffering);
     $('#play-icon').classList.toggle('hidden', !paused || buffering);
     $('#pause-icon').classList.toggle('hidden', paused || buffering);
+    $('#np-buf-icon').classList.toggle('hidden', !buffering);
+    $('#np-play-icon').classList.toggle('hidden', !paused || buffering);
+    $('#np-pause-icon').classList.toggle('hidden', paused || buffering);
 }
 function setBuffering(on) {
     buffering = on;
@@ -2352,7 +2579,7 @@ async function ensureQuranSrc(song) {
     song.stream_url = data.url;
     return data.url;
 }
-async function playSong(song, idx, _ctx, keepQueue = false) {
+async function playSong(song, idx, _ctx, keepQueue = false, openPlayer = true) {
     if (startingId === song.id && !audio.error) {
         audio.play().catch(playError);
         return;
@@ -2376,6 +2603,8 @@ async function playSong(song, idx, _ctx, keepQueue = false) {
     if (song.kind !== 'quran')
         recordRecent(song);
     updatePlayer();
+    if (!keepQueue && openPlayer)
+        openNowPlaying();
     pushDiscord(true);
     $$('.track-row').forEach((r) => r.classList.toggle('playing', r.dataset.id === song.id));
     startingId = song.id;
@@ -2448,7 +2677,168 @@ function updatePlayer() {
             artwork: safeThumb ? [{ src: safeThumb, sizes: '512x512', type: 'image/jpeg' }] : [],
         });
     }
+    syncNowPlaying();
 }
+// --- NOW PLAYING (full screen) ---
+function openNowPlaying() {
+    if (!currentSong) {
+        toast(t('player.idle'));
+        return;
+    }
+    if (npEl.classList.contains('open'))
+        return;
+    npEl.classList.add('open');
+    npEl.setAttribute('aria-hidden', 'false');
+    syncNowPlaying();
+    $('#np-close').focus({ preventScroll: true });
+}
+function closeNowPlaying() {
+    if (!npEl.classList.contains('open'))
+        return;
+    npEl.classList.remove('open', 'queue-open');
+    npEl.setAttribute('aria-hidden', 'true');
+    $('#np-queue-panel').setAttribute('aria-hidden', 'true');
+}
+function toggleNpQueue(force) {
+    const on = force ?? !npEl.classList.contains('queue-open');
+    npEl.classList.toggle('queue-open', on);
+    $('#np-queue-panel').setAttribute('aria-hidden', on ? 'false' : 'true');
+}
+function syncNowPlaying() {
+    const art = $('#np-art');
+    const ph = $('#np-art-ph');
+    const bg = $('#np-bg');
+    if (!currentSong) {
+        $('#np-title').textContent = t('player.idle');
+        $('#np-artist').textContent = '';
+        $('#np-source').textContent = '';
+        art.removeAttribute('src');
+        art.style.display = 'none';
+        ph.style.display = 'flex';
+        bg.style.backgroundImage = 'none';
+        $('#np-fav i').className = 'fa-regular fa-heart';
+        npSeek.setValue(0);
+        $('#np-pos').textContent = '0:00';
+        $('#np-dur').textContent = '0:00';
+        renderNpQueue();
+        return;
+    }
+    const thumb = thumbSrc(currentSong);
+    $('#np-title').textContent = currentSong.title;
+    $('#np-artist').textContent = currentSong.channel;
+    $('#np-source').textContent = currentSong.kind === 'quran' ? t('np.source_quran') : t('np.source_nasheed');
+    if (thumb) {
+        art.src = thumb;
+        art.style.display = 'block';
+        ph.style.display = 'none';
+        bg.style.backgroundImage = `url("${thumb}")`;
+    }
+    else {
+        art.removeAttribute('src');
+        art.style.display = 'none';
+        ph.style.display = 'flex';
+        bg.style.backgroundImage = 'none';
+        const icon = ph.querySelector('i');
+        if (icon)
+            icon.className = currentSong.kind === 'quran' ? 'fa-solid fa-book-quran' : 'fa-solid fa-music';
+    }
+    $('#np-fav i').className = currentSong.favorite ? 'fa-solid fa-heart fav-on' : 'fa-regular fa-heart';
+    const isProvided = !!currentSong.provided || currentSong.id.startsWith('provided-');
+    $('#np-yt').classList.toggle('hidden', currentSong.kind === 'quran' || !!currentSong.local || isProvided);
+    const canDownload = currentSong.kind !== 'quran' && !currentSong.local;
+    const npDl = $('#np-dl');
+    npDl.classList.toggle('hidden', !canDownload);
+    if (canDownload)
+        dlBtnUi(npDl, currentSong.id);
+    $('#np-shuffle').classList.toggle('active', shuffleOn);
+    $('#np-loop').classList.toggle('active', loopMode !== 'off');
+    const dur = audio.duration || currentSong.duration || 0;
+    npSeek.setValue(dur ? (audio.currentTime / dur) * 100 : 0);
+    npVol.setValue(audio.volume * 100);
+    $('#np-pos').textContent = fmt(audio.currentTime || 0);
+    $('#np-dur').textContent = fmt(dur);
+    renderNpQueue();
+}
+function renderNpQueue() {
+    const list = $('#np-queue-list');
+    const sub = $('#np-queue-sub');
+    const start = queueIdx >= 0 ? queueIdx : 0;
+    const items = queue.length ? queue.slice(start) : currentSong ? [currentSong] : [];
+    sub.textContent = items.length ? t('np.queue_sub', { n: items.length }) : '';
+    if (!items.length) {
+        list.innerHTML = `<div class="np-queue-empty">${esc(t('np.queue_empty'))}</div>`;
+        return;
+    }
+    list.innerHTML = items
+        .map((song, i) => {
+        const qi = start + i;
+        const thumb = thumbSrc(song);
+        const art = thumb
+            ? `<span class="np-q-art"><img src="${esc(thumb)}" alt=""></span>`
+            : `<span class="np-q-art"><i class="fa-solid ${song.kind === 'quran' ? 'fa-book-quran' : 'fa-music'}"></i></span>`;
+        const playing = !!currentSong && song.id === currentSong.id;
+        const num = playing ? '<i class="fa-solid fa-volume-high"></i>' : String(qi + 1);
+        return `<button type="button" class="np-q-item${playing ? ' playing' : ''}" data-np-idx="${qi}">
+        <span class="np-q-num">${num}</span>${art}
+        <span class="np-q-text"><span class="np-q-name">${esc(song.title)}</span><span class="np-q-artist">${esc(song.channel)}</span></span>
+        <span class="np-q-dur">${esc(song.duration_string || '')}</span>
+      </button>`;
+    })
+        .join('');
+}
+npSeek.onInput = (p) => {
+    progressDrag = true;
+    seek.setValue(p);
+    if (audio.duration)
+        audio.currentTime = (p / 100) * audio.duration;
+    $('#np-pos').textContent = fmt(audio.currentTime || 0);
+};
+npSeek.onChange = () => {
+    progressDrag = false;
+    dcLastRefresh = 0;
+    pushDiscord(true);
+};
+npVol.onInput = (p) => {
+    audio.volume = p / 100;
+    audio.muted = false;
+    vol.setValue(p);
+    store('ns_vol', Math.round(p));
+    updateVolIcon();
+    syncSettingsVol();
+};
+$('#np-open').addEventListener('click', openNowPlaying);
+$('#player-thumb-wrap').addEventListener('click', openNowPlaying);
+$('#player-thumb-wrap').setAttribute('role', 'button');
+$('#player-thumb-wrap').setAttribute('tabindex', '0');
+$('#player-thumb-wrap').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openNowPlaying();
+    }
+});
+$('#player').querySelector('.player-meta').addEventListener('click', openNowPlaying);
+$('#np-close').addEventListener('click', closeNowPlaying);
+$('#np-queue-btn').addEventListener('click', () => toggleNpQueue());
+$('#np-queue-close').addEventListener('click', () => toggleNpQueue(false));
+$('#np-scrim').addEventListener('click', () => toggleNpQueue(false));
+$('#np-play').addEventListener('click', () => $('#play-btn').click());
+$('#np-prev').addEventListener('click', () => $('#prev-btn').click());
+$('#np-next').addEventListener('click', () => $('#next-btn').click());
+$('#np-shuffle').addEventListener('click', () => $('#shuffle-btn').click());
+$('#np-loop').addEventListener('click', () => $('#loop-btn').click());
+$('#np-stop').addEventListener('click', () => $('#stop-btn').click());
+$('#np-fav').addEventListener('click', () => $('#fav-btn').click());
+$('#np-dl').addEventListener('click', () => $('#dl-btn').click());
+$('#np-yt').addEventListener('click', () => $('#yt-btn').click());
+$('#np-queue-list').addEventListener('click', (e) => {
+    const row = e.target.closest('.np-q-item');
+    if (!row)
+        return;
+    const i = Number(row.dataset.npIdx);
+    if (!Number.isInteger(i) || !queue[i])
+        return;
+    void playSong(queue[i], i, 'search', true);
+});
 // --- CONTROLS ---
 $('#yt-btn').addEventListener('click', () => {
     if (!currentSong || currentSong.kind === 'quran' || currentSong.local || currentSong.provided || currentSong.id.startsWith('provided-'))
@@ -2504,6 +2894,7 @@ function setShuffle(on) {
     const btn = $('#shuffle-btn');
     btn.classList.toggle('active', on);
     btn.title = on ? t('player.shuffle') : t('player.shuffle');
+    $('#np-shuffle').classList.toggle('active', on);
     const cur = currentSong;
     if (!cur || !queue.length)
         return;
@@ -2518,12 +2909,14 @@ function setShuffle(on) {
             queueIdx = i;
         preShuffleQueue = [];
     }
+    renderNpQueue();
 }
 $('#loop-btn').addEventListener('click', () => {
     loopMode = loopMode === 'off' ? 'one' : 'off';
     store('ns_loop', loopMode);
     const btn = $('#loop-btn');
     btn.classList.toggle('active', loopMode !== 'off');
+    $('#np-loop').classList.toggle('active', loopMode !== 'off');
     btn.title = t('player.loop');
     toast(loopMode === 'one' ? 'Loop on' : 'Loop off');
 });
@@ -2596,6 +2989,8 @@ function resetPlayer() {
     $('#fav-btn i').className = 'fa-regular fa-heart';
     $('#yt-btn').classList.add('hidden');
     seek.setValue(0);
+    npSeek.setValue(0);
+    $('#player-progress i').style.width = '0%';
     $('#time-pos').textContent = '0:00';
     $('#time-dur').textContent = '0:00';
     $$('.track-row').forEach((r) => r.classList.remove('playing'));
@@ -2606,11 +3001,20 @@ function resetPlayer() {
         dcClear();
     if ('mediaSession' in navigator)
         navigator.mediaSession.metadata = null;
+    closeNowPlaying();
+    syncNowPlaying();
 }
 // --- KEYBOARD SHORTCUTS ---
 document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented)
         return;
+    if (e.key === 'Escape' && npEl.classList.contains('open')) {
+        if (npEl.classList.contains('queue-open'))
+            toggleNpQueue(false);
+        else
+            closeNowPlaying();
+        return;
+    }
     if (e.target instanceof HTMLElement && e.target.tagName === 'INPUT')
         return;
     if (e.code === 'Space') {
@@ -2638,12 +3042,14 @@ document.addEventListener('keydown', (e) => {
         e.preventDefault();
         audio.volume = Math.min(1, audio.volume + 0.05);
         vol.setValue(audio.volume * 100);
+        npVol.setValue(audio.volume * 100);
         updateVolIcon();
     }
     else if (e.code === 'ArrowDown') {
         e.preventDefault();
         audio.volume = Math.max(0, audio.volume - 0.05);
         vol.setValue(audio.volume * 100);
+        npVol.setValue(audio.volume * 100);
         updateVolIcon();
     }
     else if (e.key === 'l' || e.key === 'L') {
@@ -2689,8 +3095,12 @@ setInterval(() => {
         return;
     const p = (audio.currentTime / audio.duration) * 100;
     seek.setValue(p);
+    npSeek.setValue(p);
     $('#time-pos').textContent = fmt(audio.currentTime);
     $('#time-dur').textContent = fmt(audio.duration);
+    $('#np-pos').textContent = fmt(audio.currentTime);
+    $('#np-dur').textContent = fmt(audio.duration);
+    $('#player-progress i').style.width = p + '%';
     highlightTransAyah(true);
     pushDiscord();
 }, 250);
@@ -2703,6 +3113,7 @@ vol.setValue(savedVol);
 audio.volume = savedVol / 100;
 vol.onInput = (p) => {
     audio.volume = p / 100;
+    npVol.setValue(p);
     store('ns_vol', Math.round(p));
     updateVolIcon();
     syncSettingsVol();
@@ -2713,14 +3124,16 @@ $('#vol-btn').addEventListener('click', () => {
 });
 function updateVolIcon() {
     const i = $('#vol-btn i');
+    const npI = $('#np-vol-icon');
+    let cls = 'fa-solid fa-volume-high';
     if (audio.muted || audio.volume === 0)
-        i.className = 'fa-solid fa-volume-xmark';
+        cls = 'fa-solid fa-volume-xmark';
     else if (audio.volume < 0.3)
-        i.className = 'fa-solid fa-volume-off';
+        cls = 'fa-solid fa-volume-off';
     else if (audio.volume < 0.7)
-        i.className = 'fa-solid fa-volume-low';
-    else
-        i.className = 'fa-solid fa-volume-high';
+        cls = 'fa-solid fa-volume-low';
+    i.className = cls;
+    npI.className = cls;
 }
 // --- LIBRARY ---
 function applyLibSort(src) {
@@ -3718,13 +4131,16 @@ try {
 catch { }
 loopMode = load('ns_loop', 'off');
 $('#loop-btn').classList.toggle('active', loopMode !== 'off');
+$('#np-loop').classList.toggle('active', loopMode !== 'off');
 $('#loop-btn').title = t('player.loop');
 shuffleOn = load('ns_shuffle', false);
 $('#shuffle-btn').classList.toggle('active', shuffleOn);
+$('#np-shuffle').classList.toggle('active', shuffleOn);
 $('#shuffle-btn').title = t('player.shuffle');
 sortMode = load('ns_sort', 'added');
 syncSortUI();
 updateVolIcon();
+npVol.setValue(audio.volume * 100);
 applyStaticI18n();
 scItems = scLoadRecents();
 scRenderRows(false);

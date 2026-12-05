@@ -457,6 +457,150 @@ body{
 .player-right{display:flex;align-items:center;justify-content:flex-end;gap:8px}
 .vol-track{width:100px;position:relative;height:12px;display:flex;align-items:center}
 
+.player-progress{position:absolute;top:0;left:0;right:0;height:2px;background:rgba(255,255,255,.05);overflow:hidden}
+.player-progress i{display:block;height:100%;width:0;background:#1db954;transition:width .25s linear}
+.player-fav .fav-on{color:#1db954}
+.player-expand{display:flex;align-items:center;justify-content:center}
+.player-left .player-art,.player-left .player-meta{cursor:pointer}
+
+/* ===== NOW PLAYING (full screen) ===== */
+.np{
+  position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
+  background:#080b09;color:#f4f6f4;overflow:hidden;isolation:isolate;
+  transform:translateY(100%);visibility:hidden;
+  transition:transform .42s cubic-bezier(.32,.72,0,1),visibility .42s;
+}
+.np.open{transform:none;visibility:visible}
+.np-bg{
+  position:absolute;inset:-12%;z-index:-2;background-size:cover;background-position:center;
+  filter:blur(64px) saturate(1.35);opacity:.32;transform:scale(1.1);
+}
+.np-veil{
+  position:absolute;inset:0;z-index:-1;
+  background:
+    radial-gradient(120% 80% at 12% 0%,rgba(29,185,84,.14),transparent 60%),
+    radial-gradient(90% 70% at 88% 8%,rgba(201,168,108,.08),transparent 65%),
+    linear-gradient(180deg,rgba(8,11,9,.4),rgba(8,11,9,.85) 55%,#080b09 100%);
+}
+.np-shell{
+  position:relative;display:flex;flex-direction:column;flex:1;min-height:0;
+  width:100%;max-width:1180px;margin:0 auto;padding:18px 32px 26px;
+}
+.np-head{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.np-round{
+  width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  border:none;border-radius:50%;background:rgba(255,255,255,.06);color:#dfe5e0;
+  font-size:14px;cursor:pointer;transition:background .15s,color .15s,transform .1s;
+}
+.np-round:hover{background:rgba(255,255,255,.12);color:#fff}
+.np-round:active{transform:scale(.94)}
+.np-head-label{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;text-align:center}
+.np-head-eyebrow{font-size:10.5px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:#8f9a92}
+.np-head-source{font-size:12px;color:#cfd6d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-main{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(16px,3vh,32px);flex:1;min-height:0;padding:10px 0;width:100%;
+}
+.np-art-wrap{
+  position:relative;width:clamp(170px,38vh,400px);aspect-ratio:1;flex-shrink:0;
+  border-radius:16px;overflow:hidden;background:#161b18;
+  box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06);
+}
+.np-art-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+.np-art-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,#1a201c,#101412)}
+.np-art-ph i{font-size:min(16vh,60px);color:#3d4640}
+.np-info{display:flex;flex-direction:column;gap:clamp(12px,2vh,20px);width:min(560px,100%)}
+.np-title-row{position:relative;padding:0 46px}
+.np-title{
+  font-size:clamp(19px,3.2vh,29px);font-weight:700;letter-spacing:-.02em;line-height:1.22;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  text-align:center;overflow-wrap:anywhere;
+}
+.np-artist{font-size:clamp(12px,1.7vh,14px);color:#a9b2ab;margin-top:6px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-fav{
+  position:absolute;right:0;top:50%;transform:translateY(-50%);
+  width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.05);
+  color:#c9d1ca;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .15s,color .15s,transform .1s;
+}
+.np-fav:hover{background:rgba(255,255,255,.11);color:#fff}
+.np-fav:active{transform:translateY(-50%) scale(.94)}
+.np-fav .fav-on{color:#1db954}
+.np-seek-row{width:100%}
+.np-seek{height:14px}
+.np-seek .slider-env{background:rgba(255,255,255,.18)}
+.np-seek .slider-fill{background:#fff}
+.np-seek .slider-thumb{width:13px;height:13px}
+.np-times{display:flex;justify-content:space-between;margin-top:1px;font-size:11.5px;color:#9aa39c;font-variant-numeric:tabular-nums}
+.np-controls{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.4vw,24px)}
+.np-ctrl{
+  width:44px;height:44px;border-radius:50%;border:none;background:none;color:#b6bfb8;
+  font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:color .15s,transform .1s;
+}
+.np-ctrl:hover{color:#fff;transform:scale(1.06)}
+.np-ctrl:active{transform:scale(.94)}
+.np-ctrl.active{color:#1db954}
+.np-ctrl.active:hover{color:#1ed760}
+.np-step{font-size:22px}
+.np-play{
+  width:clamp(56px,8vh,66px);height:clamp(56px,8vh,66px);flex-shrink:0;
+  border-radius:50%;border:none;background:#fff;color:#071008;
+  font-size:clamp(18px,2.6vh,22px);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .12s,background .15s;
+}
+.np-play:hover{transform:scale(1.05);background:#f3f6f3}
+.np-play:active{transform:scale(.96)}
+.np-play .fa-play{margin-left:3px}
+.np-tools{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.np-tool{
+  width:38px;height:38px;border-radius:50%;border:none;background:none;color:#9aa39c;
+  font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:color .15s,background .15s;
+}
+.np-tool:hover{color:#fff;background:rgba(255,255,255,.07)}
+.np-tool.dl-done i{color:#1db954}
+.np-tool.dl-active i{color:#c9a86c}
+.np-vol{display:flex;align-items:center;gap:10px;margin-left:12px;color:#9aa39c}
+.np-vol i{font-size:12px;width:16px;text-align:center}
+.np-vol-bar{width:120px}
+.np-vol-bar .slider-env{background:rgba(255,255,255,.18)}
+.np-vol-bar .slider-fill{background:#fff}
+.np-queue{
+  position:absolute;top:0;right:0;bottom:0;width:min(400px,100%);z-index:2;
+  display:flex;flex-direction:column;background:#101512;
+  border-left:1px solid rgba(255,255,255,.07);box-shadow:-24px 0 60px rgba(0,0,0,.5);
+  transform:translateX(100%);transition:transform .32s cubic-bezier(.32,.72,0,1);
+}
+.np.queue-open .np-queue{transform:none}
+.np-queue-head{display:flex;align-items:center;gap:12px;padding:18px 16px 12px;flex-shrink:0}
+.np-queue-titles{flex:1;min-width:0}
+.np-queue-titles h2{font-size:15px;font-weight:700}
+.np-queue-sub{font-size:11.5px;color:#8d968f;margin-top:3px}
+.np-queue-list{flex:1;overflow-y:auto;padding:4px 8px 18px;display:flex;flex-direction:column;gap:1px}
+.np-q-item{
+  display:flex;align-items:center;gap:12px;width:100%;padding:7px 8px;
+  border:none;border-radius:8px;background:none;color:#e8ece8;text-align:left;
+  font-family:inherit;cursor:pointer;transition:background .15s;
+}
+.np-q-item:hover{background:rgba(255,255,255,.06)}
+.np-q-item.playing{background:rgba(29,185,84,.1)}
+.np-q-num{width:16px;flex-shrink:0;font-size:11px;color:#8a938c;text-align:center;font-variant-numeric:tabular-nums}
+.np-q-item.playing .np-q-num{color:#1db954}
+.np-q-art{width:40px;height:40px;border-radius:6px;flex-shrink:0;background:#1c221e;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#4c564e;font-size:13px}
+.np-q-art img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+.np-q-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.np-q-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-q-item.playing .np-q-name{color:#57d67d}
+.np-q-artist{font-size:11px;color:#8d968f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-q-dur{font-size:11px;color:#7f8881;flex-shrink:0;font-variant-numeric:tabular-nums}
+.np-queue-empty{padding:30px 16px;text-align:center;color:#7f8881;font-size:12.5px;line-height:1.6}
+.np-scrim{
+  position:absolute;inset:0;z-index:1;background:rgba(0,0,0,.45);
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.np.queue-open .np-scrim{opacity:1;pointer-events:auto}
+
 /* ===== SLIDERS (custom native) ===== */
 .slider{
   position:relative;width:100%;height:12px;
@@ -626,8 +770,8 @@ body{
 .quran-trans-lang:hover{color:#fff}
 .quran-trans-lang.active{background:#c9a86c;color:#17130a}
 .quran-trans-body{
-  max-height:min(46vh,420px);overflow-y:auto;
-  padding:10px 8px 12px;scroll-behavior:smooth;
+  overflow-y:auto;
+  padding:14px 10px 22px;scroll-behavior:smooth;
 }
 .quran-trans-hint{
   display:flex;align-items:center;justify-content:center;
@@ -803,6 +947,181 @@ body{
 .reciter-opt.active i{color:#1db954}
 .reciter-opt.active .reciter-opt-style{color:#6fd994}
 
+/* ===== QURAN HUB ===== */
+.quran-sticky{padding-bottom:14px}
+.quran-top .lib-heading{gap:16px}
+.quran-mode{
+  display:flex;gap:3px;margin-left:auto;padding:3px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);
+}
+.quran-mode-btn{
+  display:flex;align-items:center;gap:7px;border:none;background:none;
+  color:#a7aea8;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;
+  padding:8px 15px;border-radius:999px;cursor:pointer;
+  transition:background .18s,color .18s;
+}
+.quran-mode-btn i{font-size:12px}
+.quran-mode-btn:hover{color:#fff;background:rgba(255,255,255,.07)}
+.quran-mode-btn.active{
+  background:linear-gradient(135deg,#d9bd85,#b9955a);color:#1a1508;
+  box-shadow:0 2px 10px rgba(201,168,108,.22);
+}
+.quran-body{padding-top:8px}
+
+.quran-home{display:flex;flex-direction:column;gap:18px}
+.quran-continue{
+  display:flex;align-items:center;gap:16px;width:100%;text-align:left;
+  padding:18px 20px;border-radius:16px;cursor:pointer;overflow:hidden;
+  border:1px solid rgba(201,168,108,.24);
+  background:
+    radial-gradient(130% 190% at 100% 0%,rgba(201,168,108,.16),transparent 58%),
+    linear-gradient(160deg,#1a201b,#121613);
+  box-shadow:0 12px 30px rgba(0,0,0,.22);
+  transition:border-color .18s,transform .18s,box-shadow .18s;
+}
+.quran-continue:hover{
+  border-color:rgba(201,168,108,.45);transform:translateY(-1px);
+  box-shadow:0 16px 36px rgba(0,0,0,.3);
+}
+.quran-continue:active{transform:scale(.995)}
+.quran-continue:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.quran-continue-badge{
+  width:46px;height:46px;flex-shrink:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:18px;color:#c9a86c;
+  background:rgba(201,168,108,.12);border:1px solid rgba(201,168,108,.3);
+}
+.quran-continue-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.quran-continue-kicker{
+  font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#c9a86c;
+}
+.quran-continue-title{
+  display:flex;align-items:baseline;gap:12px;min-width:0;flex-wrap:wrap;
+  font-size:17px;font-weight:700;color:#f1ecdf;
+}
+.quran-continue-ar{font-family:'Noto Naskh Arabic',serif;font-size:19px;color:#d9bd85}
+.quran-continue-meta{font-size:12px;color:#878e87;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quran-continue-go{
+  width:34px;height:34px;flex-shrink:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(201,168,108,.14);color:#c9a86c;font-size:12px;
+  transition:transform .18s,background .18s;
+}
+.quran-continue:hover .quran-continue-go{
+  transform:translateX(3px);background:rgba(201,168,108,.24);
+}
+
+.quran-home-bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.quran-home-title{display:flex;flex-direction:column;gap:1px;flex-shrink:0}
+.quran-home-kicker{
+  font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#8f968f;
+}
+.quran-home-count{font-size:12px;color:#a7aea8}
+.quran-home-bar .quran-filter-row{flex:1;margin:0;min-width:210px}
+
+.quran-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:10px}
+.qs-card{
+  position:relative;display:flex;align-items:center;border-radius:13px;min-width:0;
+  border:1px solid rgba(255,255,255,.06);
+  background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+  transition:background .16s,border-color .16s,transform .16s;
+}
+.qs-card:hover{
+  background:linear-gradient(160deg,rgba(201,168,108,.1),rgba(255,255,255,.03));
+  border-color:rgba(201,168,108,.28);transform:translateY(-1px);
+}
+.qs-card.current{
+  border-color:rgba(201,168,108,.5);
+  box-shadow:inset 0 0 0 1px rgba(201,168,108,.18);
+}
+.qs-main{
+  display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;
+  padding:11px 12px;border:none;background:none;color:inherit;cursor:pointer;
+  border-radius:13px;font-family:'Inter',sans-serif;
+}
+.qs-main:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:13px}
+.qs-medallion{
+  width:38px;height:38px;flex-shrink:0;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;color:#c9a86c;font-variant-numeric:tabular-nums;
+  background:rgba(201,168,108,.1);border:1px solid rgba(201,168,108,.22);
+  transition:background .16s,color .16s,border-color .16s;
+}
+.qs-card:hover .qs-medallion,.qs-card.current .qs-medallion{
+  background:#c9a86c;border-color:#c9a86c;color:#17130a;
+}
+.qs-text{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.qs-name{
+  display:flex;align-items:baseline;gap:9px;min-width:0;
+  font-size:13.5px;font-weight:600;color:#eef1ec;
+}
+.qs-ar{
+  margin-left:auto;font-family:'Noto Naskh Arabic',serif;font-size:15px;color:#c9a86c;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;max-width:52%;
+}
+.qs-meta{
+  font-size:11px;color:#8b928b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.qs-play{
+  width:34px;height:34px;flex-shrink:0;margin-right:9px;border-radius:50%;
+  border:1px solid transparent;display:flex;align-items:center;justify-content:center;
+  font-size:11px;background:rgba(201,168,108,.12);color:#c9a86c;cursor:pointer;opacity:0;
+  transition:opacity .16s,background .16s,transform .16s,color .16s;
+}
+.qs-play .fa-play{margin-left:1px}
+.qs-card:hover .qs-play,.qs-card.current .qs-play,.qs-play:focus-visible{opacity:1}
+.qs-play:hover{background:#1db954;color:#0b0f0c;transform:scale(1.06)}
+@media(hover:none){.qs-play{opacity:1}}
+
+.quran-grid-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:48px 16px;color:#8f968f;font-size:13px;text-align:center;
+}
+.quran-grid-empty i{font-size:20px;color:#6f766f}
+.quran-grid-empty p{margin:0}
+
+.quran-reader{display:flex;flex-direction:column;gap:14px}
+.quran-reader-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quran-reader-back{
+  display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 11px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);
+  color:#b9c0b9;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:background .16s,color .16s,border-color .16s;
+}
+.quran-reader-back:hover{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.18)}
+.quran-reader-back:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.quran-reader-listen{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:none;
+  background:linear-gradient(135deg,#d9bd85,#b9955a);color:#1a1508;
+  font-family:'Inter',sans-serif;font-size:12.5px;font-weight:700;cursor:pointer;
+  box-shadow:0 6px 18px rgba(201,168,108,.2);
+  transition:transform .14s,box-shadow .16s;
+}
+.quran-reader-listen:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(201,168,108,.3)}
+.quran-reader-listen:active{transform:scale(.97)}
+.quran-reader-listen:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.quran-reader .quran-trans-body{overflow:visible;padding:6px 6px 22px}
+.quran-reader .quran-ayah{max-width:860px;margin:0 auto}
+.quran-reader .quran-bismillah{max-width:860px;margin:0 auto}
+
+.quran-reader-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quran-foot-btn{
+  display:inline-flex;align-items:center;gap:9px;max-width:46%;padding:10px 14px;border-radius:11px;
+  border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);color:#b9c0b9;
+  font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:background .16s,color .16s,border-color .16s;
+}
+.quran-foot-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quran-foot-btn:hover:not(:disabled){
+  background:rgba(201,168,108,.1);border-color:rgba(201,168,108,.3);color:#e7d6b4;
+}
+.quran-foot-btn:disabled{opacity:.35;cursor:default}
+.quran-foot-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+.quran-listen{display:flex;flex-direction:column;gap:12px}
+.quran-listen-top{display:flex;align-items:center;justify-content:flex-end}
+.quran-listen-top .lib-actions{padding:0 0 2px}
+.quran-listen .quran-reciter-block{margin-top:0}
+
 /* ===== MOBILE ===== */
 .menu-btn,.menu-close,.sidebar-backdrop{display:none}
 .app{height:calc(100vh - 80px);height:calc(100dvh - 80px)}
@@ -854,15 +1173,39 @@ body{
   .quran-reciter-chip{padding:8px 12px;font-size:12px}
   .quran-reciter-edge{display:none!important}
   .quran-row .track-num{width:36px;height:36px}
-  .quran-trans-body{max-height:min(40vh,340px)}
   .quran-trans-lang{padding:6px 10px;font-size:11px}
   .quran-ayah{padding:11px 12px;gap:6px}
   .quran-ayah-ar{font-size:21px;line-height:2.05}
   .quran-ayah-text{font-size:14.5px;line-height:1.8}
   .quran-trans-tools{gap:10px}
+  .quran-top .lib-heading{flex-wrap:wrap;gap:10px}
+  .quran-mode{margin-left:0;order:3;width:100%}
+  .quran-mode-btn{flex:1;justify-content:center;padding:8px 12px}
+  .quran-body{padding-top:4px}
+  .quran-home{gap:14px}
+  .quran-home-bar{flex-direction:column;align-items:stretch;gap:8px}
+  .quran-home-bar .quran-filter-row{min-width:0}
+  .quran-continue{padding:14px;gap:12px}
+  .quran-continue-badge{width:40px;height:40px;font-size:16px}
+  .quran-continue-title{font-size:15px;gap:8px}
+  .quran-continue-ar{font-size:17px}
+  .quran-continue-go{width:30px;height:30px}
+  .quran-grid{grid-template-columns:1fr;gap:8px}
+  .qs-main{padding:10px}
+  .qs-medallion{width:36px;height:36px}
+  .qs-play{opacity:1;margin-right:7px}
+  .quran-reader-top{gap:8px}
+  .quran-reader-back,.quran-reader-listen{padding:8px 12px;font-size:11.5px}
+  .quran-reader .quran-ayah{padding:12px 10px}
+  .quran-reader-foot{gap:8px}
+  .quran-foot-btn{max-width:48%;padding:9px 10px;font-size:11.5px;gap:7px}
+  .quran-listen-top .lib-actions{padding-bottom:4px}
   .modal-backdrop{align-items:flex-end}
   .modal{width:100%;max-width:480px;border-radius:14px 14px 0 0;padding:20px 16px}
   .toast{bottom:96px;max-width:88vw;white-space:normal;text-align:center}
+}
+@media(min-width:560px) and (max-width:768px){
+  .quran-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 .sidebar-ver{margin:2px 12px 14px;font-size:10px;color:#6a6a6a}
@@ -1013,4 +1356,25 @@ body{
   .quran-ayah-jump{gap:3px}
   .ayah-jump-input{width:62px;padding:6px 8px;font-size:12px}
   .quran-filter-row{margin:0 0 12px;padding:9px 12px}
+  .player .player-fav{padding:6px}
+  .np-shell{padding:14px 18px 18px}
+  .np-head{gap:10px}
+  .np-head-label{text-align:left}
+  .np-head-eyebrow{font-size:10px;letter-spacing:1.8px}
+  .np-main{justify-content:flex-start;gap:14px;padding-top:4px;overflow-y:auto}
+  .np-art-wrap{width:min(76vw,36vh);border-radius:14px}
+  .np-info{gap:12px}
+  .np-title-row{padding:0 42px}
+  .np-title{font-size:18.5px;line-height:1.25}
+  .np-controls{gap:12px}
+  .np-ctrl{width:40px;height:40px;font-size:15px}
+  .np-step{font-size:20px}
+  .np-play{width:58px;height:58px;font-size:19px}
+  .np-vol{display:none}
+  .np-queue{
+    top:auto;left:0;right:0;bottom:0;width:100%;max-height:74%;
+    border-left:none;border-top:1px solid rgba(255,255,255,.08);
+    border-radius:18px 18px 0 0;transform:translateY(100%);
+  }
+  .np.queue-open .np-queue{transform:none}
 }

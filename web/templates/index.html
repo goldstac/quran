@@ -169,99 +169,167 @@
     </div>
 
     <div id="quran-view" class="view">
-      <div class="lib-sticky">
-        <div class="lib-heading">
-          <h1 class="lib-title" data-i18n="nav.quran">Quran</h1>
-        </div>
-        <p id="quran-subtitle" class="lib-subtitle" data-i18n="quran.sub">Listen to the Quran</p>
-        <div id="quran-actions" class="lib-actions hidden">
-          <button id="quran-play" class="lib-play" data-i18n-title="quran.play_all" title="Play all surahs"><i class="fa-solid fa-play"></i></button>
-          <button id="quran-shuffle" class="lib-shuffle" data-i18n-title="quran.shuffle" title="Shuffle play"><i class="fa-solid fa-shuffle"></i></button>
-        </div>
-        <div class="quran-reciter-block">
-          <div class="quran-reciter-head">
-            <span class="quran-reciter-label" data-i18n="quran.reciter">Reciter</span>
-            <div class="quran-reciter-meta">
-              <span id="quran-reciter-pos" class="quran-reciter-pos"></span>
-              <button id="quran-reciter-browse" class="quran-reciter-nav" data-i18n-title="quran.reciter_browse" title="Browse &amp; search reciters" type="button">
-                <i class="fa-solid fa-list"></i>
+      <div class="lib-sticky quran-sticky">
+        <div class="quran-top">
+          <div class="lib-heading">
+            <h1 class="lib-title" data-i18n="nav.quran">Quran</h1>
+            <div id="quran-mode" class="quran-mode" role="tablist" aria-label="Quran mode">
+              <button class="quran-mode-btn active" data-qmode="read" type="button" role="tab" aria-selected="true" data-i18n-title="quran.mode_read" title="Read">
+                <i class="fa-solid fa-book-open"></i><span data-i18n="quran.mode_read">Read</span>
               </button>
-              <button id="quran-reciter-prev" class="quran-reciter-nav" data-i18n-title="quran.reciter_prev" title="Previous reciter" type="button">
+              <button class="quran-mode-btn" data-qmode="listen" type="button" role="tab" aria-selected="false" data-i18n-title="quran.mode_listen" title="Listen">
+                <i class="fa-solid fa-headphones"></i><span data-i18n="quran.mode_listen">Listen</span>
+              </button>
+            </div>
+          </div>
+          <p id="quran-subtitle" class="lib-subtitle" data-i18n="quran.sub">Read and listen to the Quran</p>
+        </div>
+      </div>
+      <div class="lib-body quran-body">
+        <div id="quran-read-home" class="quran-home">
+          <button id="quran-continue-card" class="quran-continue hidden" type="button">
+            <span class="quran-continue-badge"><i class="fa-solid fa-book-open-reader"></i></span>
+            <span class="quran-continue-copy">
+              <span class="quran-continue-kicker" data-i18n="quran.continue">Continue reading</span>
+              <span class="quran-continue-title">
+                <span id="quran-continue-name"></span>
+                <span id="quran-continue-ar" class="quran-continue-ar" dir="rtl"></span>
+              </span>
+              <span id="quran-continue-meta" class="quran-continue-meta"></span>
+            </span>
+            <span class="quran-continue-go"><i class="fa-solid fa-arrow-right"></i></span>
+          </button>
+          <div class="quran-home-bar">
+            <div class="quran-home-title">
+              <span class="quran-home-kicker" data-i18n="quran.all_surahs">All surahs</span>
+              <span id="quran-home-count" class="quran-home-count"></span>
+            </div>
+            <div id="quran-filter-row" class="quran-filter-row" style="display:none">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input id="quran-filter" type="text" placeholder="Search surahs by name or number" data-i18n-ph="quran.grid_ph" spellcheck="false" autocomplete="off">
+              <button id="quran-filter-clear" class="quran-filter-clear" type="button" data-i18n-title="quran.filter_clear" title="Clear filter" style="display:none"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+          <div id="quran-grid" class="quran-grid"></div>
+          <div id="quran-grid-empty" class="quran-grid-empty" style="display:none">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <p id="quran-grid-empty-text"></p>
+          </div>
+          <div id="quran-empty" class="empty" style="display:none">
+            <div class="empty-icon"><i class="fa-solid fa-book-quran"></i></div>
+            <p class="empty-title" data-i18n="quran.unavailable">Quran unavailable</p>
+            <p class="empty-sub" data-i18n="quran.load_err">Could not load surahs</p>
+            <button id="quran-retry" class="empty-retry" type="button" data-i18n="quran.retry">Try again</button>
+          </div>
+          <div id="quran-loading" class="empty">
+            <div class="spinner"></div>
+            <p class="empty-sub" data-i18n="quran.loading">Loading Quran...</p>
+          </div>
+        </div>
+
+        <div id="quran-reader" class="quran-reader hidden">
+          <div class="quran-reader-top">
+            <button id="quran-reader-back" class="quran-reader-back" type="button">
+              <i class="fa-solid fa-arrow-left"></i><span data-i18n="quran.all_surahs">All surahs</span>
+            </button>
+            <button id="quran-reader-listen" class="quran-reader-listen" type="button">
+              <i class="fa-solid fa-play"></i><span data-i18n="quran.listen_surah">Listen</span>
+            </button>
+          </div>
+          <div id="quran-trans" class="quran-trans">
+            <div id="quran-read-head" class="quran-read-head" style="display:none">
+              <div class="quran-read-medallion"><span id="quran-read-num">1</span></div>
+              <div class="quran-read-names">
+                <div class="quran-read-name-row">
+                  <span id="quran-read-name" class="quran-read-name"></span>
+                  <span id="quran-read-arabic" class="quran-read-arabic"></span>
+                </div>
+                <div id="quran-read-meta" class="quran-read-meta"></div>
+              </div>
+              <button id="quran-read-pick" class="quran-read-pick" type="button" data-i18n-title="quran.pick" title="Choose surah">
+                <i class="fa-solid fa-list"></i><span data-i18n="quran.pick">Choose surah</span>
+              </button>
+            </div>
+            <div class="quran-trans-head">
+              <div class="quran-trans-title">
+                <span class="quran-trans-label" data-i18n="quran.ayah_label">Ayah</span>
+                <span id="quran-trans-src" class="quran-trans-src"></span>
+              </div>
+              <div class="quran-trans-tools">
+                <div class="quran-trans-pos">
+                  <button id="ayah-prev" class="quran-ayah-nav" type="button" data-i18n-title="quran.ayah_prev" title="Previous ayah" disabled><i class="fa-solid fa-chevron-left"></i></button>
+                  <span id="quran-ayah-pos" class="quran-ayah-pos"></span>
+                  <button id="ayah-next" class="quran-ayah-nav" type="button" data-i18n-title="quran.ayah_next" title="Next ayah" disabled><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+                <div class="quran-ayah-jump">
+                  <input id="ayah-jump" class="ayah-jump-input" type="number" min="1" placeholder="Ayah" data-i18n-ph="quran.ayah_ph" data-i18n-aria="quran.ayah_jump_aria" aria-label="Go to ayah">
+                  <button id="ayah-jump-go" class="quran-ayah-nav" type="button" data-i18n-title="quran.ayah_go" title="Go to ayah"><i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+                <div class="quran-trans-langs">
+                  <button class="quran-trans-lang" data-lang="off" type="button">Off</button>
+                  <button class="quran-trans-lang" data-lang="en" type="button">English</button>
+                  <button class="quran-trans-lang" data-lang="ta" type="button">தமிழ்</button>
+                </div>
+              </div>
+            </div>
+            <div id="quran-trans-body" class="quran-trans-body">
+              <div class="quran-trans-hint" data-i18n="quran.hint">Choose a surah to read</div>
+            </div>
+          </div>
+          <div class="quran-reader-foot">
+            <button id="quran-prev-surah" class="quran-foot-btn" type="button" disabled>
+              <i class="fa-solid fa-chevron-left"></i><span id="quran-prev-surah-name"></span>
+            </button>
+            <button id="quran-next-surah" class="quran-foot-btn" type="button" disabled>
+              <span id="quran-next-surah-name"></span><i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="quran-listen" class="quran-listen hidden">
+          <div id="quran-listen-loading" class="empty">
+            <div class="spinner"></div>
+            <p class="empty-sub" data-i18n="quran.loading">Loading Quran...</p>
+          </div>
+          <div id="quran-listen-fail" class="empty" style="display:none">
+            <div class="empty-icon"><i class="fa-solid fa-book-quran"></i></div>
+            <p class="empty-sub" data-i18n="quran.load_err">Could not load surahs</p>
+            <button id="quran-listen-retry" class="empty-retry" type="button" data-i18n="quran.retry">Try again</button>
+          </div>
+          <div class="quran-listen-top">
+            <div id="quran-actions" class="lib-actions hidden">
+              <button id="quran-play" class="lib-play" data-i18n-title="quran.play_all" title="Play all surahs"><i class="fa-solid fa-play"></i></button>
+              <button id="quran-shuffle" class="lib-shuffle" data-i18n-title="quran.shuffle" title="Shuffle play"><i class="fa-solid fa-shuffle"></i></button>
+            </div>
+          </div>
+          <div class="quran-reciter-block">
+            <div class="quran-reciter-head">
+              <span class="quran-reciter-label" data-i18n="quran.reciter">Reciter</span>
+              <div class="quran-reciter-meta">
+                <span id="quran-reciter-pos" class="quran-reciter-pos"></span>
+                <button id="quran-reciter-browse" class="quran-reciter-nav" data-i18n-title="quran.reciter_browse" title="Browse &amp; search reciters" type="button">
+                  <i class="fa-solid fa-list"></i>
+                </button>
+                <button id="quran-reciter-prev" class="quran-reciter-nav" data-i18n-title="quran.reciter_prev" title="Previous reciter" type="button">
+                  <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button id="quran-reciter-next" class="quran-reciter-nav" data-i18n-title="quran.reciter_next" title="Next reciter" type="button">
+                  <i class="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>
+            </div>
+            <div class="quran-reciter-rail">
+              <button id="quran-reciter-scroll-l" class="quran-reciter-edge" type="button" tabindex="-1" aria-hidden="true">
                 <i class="fa-solid fa-chevron-left"></i>
               </button>
-              <button id="quran-reciter-next" class="quran-reciter-nav" data-i18n-title="quran.reciter_next" title="Next reciter" type="button">
+              <div id="quran-reciter-scroller" class="quran-reciter-scroller" role="listbox" aria-label="Choose reciter" data-i18n-aria="quran.reciter_aria" tabindex="0"></div>
+              <button id="quran-reciter-scroll-r" class="quran-reciter-edge" type="button" tabindex="-1" aria-hidden="true">
                 <i class="fa-solid fa-chevron-right"></i>
               </button>
             </div>
           </div>
-          <div class="quran-reciter-rail">
-            <button id="quran-reciter-scroll-l" class="quran-reciter-edge" type="button" tabindex="-1" aria-hidden="true">
-              <i class="fa-solid fa-chevron-left"></i>
-            </button>
-            <div id="quran-reciter-scroller" class="quran-reciter-scroller" role="listbox" aria-label="Choose reciter" data-i18n-aria="quran.reciter_aria" tabindex="0"></div>
-            <button id="quran-reciter-scroll-r" class="quran-reciter-edge" type="button" tabindex="-1" aria-hidden="true">
-              <i class="fa-solid fa-chevron-right"></i>
-            </button>
-          </div>
+          <div id="quran-list" class="track-list" style="display:none"></div>
         </div>
-      </div>
-      <div class="lib-body">
-        <div id="quran-trans" class="quran-trans">
-          <div id="quran-read-head" class="quran-read-head" style="display:none">
-            <div class="quran-read-medallion"><span id="quran-read-num">1</span></div>
-            <div class="quran-read-names">
-              <div class="quran-read-name-row">
-                <span id="quran-read-name" class="quran-read-name"></span>
-                <span id="quran-read-arabic" class="quran-read-arabic"></span>
-              </div>
-              <div id="quran-read-meta" class="quran-read-meta"></div>
-            </div>
-            <button id="quran-read-pick" class="quran-read-pick" type="button" data-i18n-title="quran.pick" title="Choose surah">
-              <i class="fa-solid fa-list"></i><span data-i18n="quran.pick">Choose surah</span>
-            </button>
-          </div>
-          <div class="quran-trans-head">
-            <div class="quran-trans-title">
-              <span class="quran-trans-label" data-i18n="quran.ayah_label">Ayah</span>
-              <span id="quran-trans-src" class="quran-trans-src"></span>
-            </div>
-            <div class="quran-trans-tools">
-              <div class="quran-trans-pos">
-                <button id="ayah-prev" class="quran-ayah-nav" type="button" data-i18n-title="quran.ayah_prev" title="Previous ayah" disabled><i class="fa-solid fa-chevron-left"></i></button>
-                <span id="quran-ayah-pos" class="quran-ayah-pos"></span>
-                <button id="ayah-next" class="quran-ayah-nav" type="button" data-i18n-title="quran.ayah_next" title="Next ayah" disabled><i class="fa-solid fa-chevron-right"></i></button>
-              </div>
-              <div class="quran-ayah-jump">
-                <input id="ayah-jump" class="ayah-jump-input" type="number" min="1" placeholder="Ayah" data-i18n-ph="quran.ayah_ph" data-i18n-aria="quran.ayah_jump_aria" aria-label="Go to ayah">
-                <button id="ayah-jump-go" class="quran-ayah-nav" type="button" data-i18n-title="quran.ayah_go" title="Go to ayah"><i class="fa-solid fa-arrow-right"></i></button>
-              </div>
-              <div class="quran-trans-langs">
-                <button class="quran-trans-lang" data-lang="off" type="button">Off</button>
-                <button class="quran-trans-lang" data-lang="en" type="button">English</button>
-                <button class="quran-trans-lang" data-lang="ta" type="button">தமிழ்</button>
-              </div>
-            </div>
-          </div>
-          <div id="quran-trans-body" class="quran-trans-body">
-            <div class="quran-trans-hint" data-i18n="quran.hint">Choose a surah to read</div>
-          </div>
-        </div>
-        <div id="quran-filter-row" class="quran-filter-row" style="display:none">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <input id="quran-filter" type="text" placeholder="Filter surahs" data-i18n-ph="quran.filter_ph" spellcheck="false" autocomplete="off">
-          <button id="quran-filter-clear" class="quran-filter-clear" type="button" data-i18n-title="quran.filter_clear" title="Clear filter" style="display:none"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div id="quran-empty" class="empty" style="display:none">
-          <div class="empty-icon"><i class="fa-solid fa-book-quran"></i></div>
-          <p class="empty-title" data-i18n="quran.unavailable">Quran unavailable</p>
-          <p class="empty-sub" data-i18n="quran.load_err">Could not load surahs</p>
-          <button id="quran-retry" class="empty-retry" type="button" data-i18n="quran.retry">Try again</button>
-        </div>
-        <div id="quran-loading" class="empty">
-          <div class="spinner"></div>
-          <p class="empty-sub" data-i18n="quran.loading">Loading Quran...</p>
-        </div>
-        <div id="quran-list" class="track-list" style="display:none"></div>
       </div>
     </div>
 
@@ -475,7 +543,73 @@
   </main>
 </div>
 
+<div id="now-playing" class="np" aria-hidden="true">
+  <div class="np-bg" id="np-bg"></div>
+  <div class="np-veil"></div>
+  <div class="np-shell">
+    <header class="np-head">
+      <button id="np-close" class="np-round" data-i18n-title="np.close" title="Close player"><i class="fa-solid fa-chevron-down"></i></button>
+      <div class="np-head-label">
+        <span class="np-head-eyebrow" data-i18n="np.now_playing">Now playing</span>
+        <span id="np-source" class="np-head-source"></span>
+      </div>
+      <button id="np-queue-btn" class="np-round" data-i18n-title="np.queue" title="Queue"><i class="fa-solid fa-list-ul"></i></button>
+    </header>
+    <div class="np-main">
+      <div class="np-art-wrap">
+        <img id="np-art" alt="">
+        <div id="np-art-ph" class="np-art-ph"><i class="fa-solid fa-music"></i></div>
+      </div>
+      <div class="np-info">
+        <div class="np-title-row">
+          <div class="np-text">
+            <h1 id="np-title" class="np-title">-</h1>
+            <p id="np-artist" class="np-artist"></p>
+          </div>
+          <button id="np-fav" class="np-fav" data-i18n-title="row.like" title="Like"><i class="fa-regular fa-heart"></i></button>
+        </div>
+        <div class="np-seek-row">
+          <div class="np-seek" id="np-seek" role="slider" data-i18n-aria="player.seek" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          <div class="np-times"><span id="np-pos">0:00</span><span id="np-dur">0:00</span></div>
+        </div>
+        <div class="np-controls">
+          <button id="np-shuffle" class="np-ctrl" data-i18n-title="player.shuffle" title="Shuffle"><i class="fa-solid fa-shuffle"></i></button>
+          <button id="np-prev" class="np-ctrl np-step" data-i18n-title="player.prev" title="Previous"><i class="fa-solid fa-backward-step"></i></button>
+          <button id="np-play" class="np-play" data-i18n-title="np.play_pause" title="Play or pause">
+            <i id="np-play-icon" class="fa-solid fa-play"></i>
+            <i id="np-pause-icon" class="fa-solid fa-pause hidden"></i>
+            <i id="np-buf-icon" class="fa-solid fa-circle-notch fa-spin hidden"></i>
+          </button>
+          <button id="np-next" class="np-ctrl np-step" data-i18n-title="player.next" title="Next"><i class="fa-solid fa-forward-step"></i></button>
+          <button id="np-loop" class="np-ctrl" data-i18n-title="player.loop" title="Loop"><i class="fa-solid fa-repeat"></i></button>
+        </div>
+        <div class="np-tools">
+          <button id="np-dl" class="np-tool hidden" data-i18n-title="player.dl" title="Download for offline"><i class="fa-solid fa-download"></i></button>
+          <button id="np-yt" class="np-tool hidden" data-i18n-title="player.yt" title="See on YouTube"><i class="fa-brands fa-youtube"></i></button>
+          <button id="np-stop" class="np-tool" data-i18n-title="player.stop" title="Stop"><i class="fa-solid fa-stop"></i></button>
+          <div class="np-vol">
+            <i id="np-vol-icon" class="fa-solid fa-volume-high"></i>
+            <div class="np-vol-bar" id="np-vol" role="slider" data-i18n-aria="player.vol" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="np-queue" id="np-queue-panel" aria-hidden="true">
+    <div class="np-queue-head">
+      <div class="np-queue-titles">
+        <h2 data-i18n="np.queue">Queue</h2>
+        <p id="np-queue-sub" class="np-queue-sub"></p>
+      </div>
+      <button id="np-queue-close" class="np-round" data-i18n-title="np.close" title="Close player"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="np-queue-list" id="np-queue-list"></div>
+  </aside>
+  <div class="np-scrim" id="np-scrim"></div>
+</div>
+
 <div id="player" class="player">
+  <div class="player-progress" id="player-progress"><i></i></div>
   <div class="player-left">
     <div class="player-art" id="player-thumb-wrap">
       <img id="player-thumb" style="display:none" alt="">
@@ -487,6 +621,7 @@
       <div id="player-title" class="player-title" data-i18n="player.idle">No track playing</div>
       <div id="player-artist" class="player-artist"></div>
     </div>
+    <button id="np-open" class="player-fav player-expand" data-i18n-title="np.open" title="Open player"><i class="fa-solid fa-chevron-up"></i></button>
     <button id="fav-btn" class="player-fav" data-i18n-title="row.like" title="Like"><i class="fa-regular fa-heart"></i></button>
     <button id="yt-btn" class="player-fav player-yt hidden" data-i18n-title="player.yt" title="See on YouTube"><i class="fa-brands fa-youtube"></i></button>
     <button id="dl-btn" class="player-fav player-dl hidden" data-i18n-title="player.dl" title="Download for offline"><i class="fa-solid fa-download"></i></button>
@@ -518,6 +653,6 @@
     </div>
 </div>
 
-<script src="/static/app.js?v=nobot-1"></script>
+<script src="/static/app.js?v=np-9"></script>
 </body>
 </html>
