@@ -316,6 +316,27 @@ matching section and note the platform when it is not cross-platform.
 
 ## Done
 
+- [x] Add a brand-colored Wave Reveal transition between main app views
+  (2026-12-10, uncommitted on `development`): the expanding green, gold, and
+  ivory wave begins at the selected navigation item, then releases to show the
+  new view. It respects reduced-motion preferences.
+
+- [x] Add an animated, collapsible app sidebar (2026-12-10, uncommitted on
+  `development`): desktop navigation folds to a persisted icon rail with
+  tooltips, while mobile keeps an animated drawer with backdrop, Escape close,
+  and focus handling. Styling follows the app's green and gold accents.
+
+- [x] Integrate Quran listening with the full-screen player (2026-12-06,
+  uncommitted on `development`): the reader's Listen button opens the player,
+  which now uses a responsive Spotify-style layout with the active ayah in
+  Arabic and English or Tamil on a translucent shared-background panel, using
+  Amiri for Arabic and a clear sans-serif translation font. The verse follows
+  audio progress and has clear ayah navigation. The Quran hub now also has a
+  brighter visual refresh across surah browsing, reading, reciter selection,
+  and listening, with open layouts, softer dividers, and warm white highlights.
+  The full-screen Quran player now has its own immersive artwork, playback,
+  and read-along layout with no heavy verse card.
+
 - [x] Redesigned the Quran section into a reading-first hub (2026-12-05,
   uncommitted on `development`, stacked on the full-screen player work below:
   `web/ts/app.ts`, `web/static/app.js`, `web/static/style.css`,

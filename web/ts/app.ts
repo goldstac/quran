@@ -52,6 +52,8 @@ const I18N: Record<Lang, Record<string, string>> = {
     'nav.settings': 'Settings',
     'sidebar.playlists': 'Playlists',
     'sidebar.intent': 'Made for the Quran & nasheeds, not general music.',
+    'sidebar.expand': 'Expand sidebar',
+    'sidebar.collapse': 'Collapse sidebar',
     'menu.open': 'Open menu',
     'menu.close': 'Close menu',
     'search.placeholder': 'Search',
@@ -116,6 +118,7 @@ const I18N: Record<Lang, Record<string, string>> = {
     'quran.reciter_next': 'Next reciter',
     'quran.reciter_aria': 'Choose reciter',
     'quran.ayah_label': 'Ayah',
+    'quran.ayah_of': 'Ayah {a} of {b}',
     'quran.ayah_prev': 'Previous ayah',
     'quran.ayah_next': 'Next ayah',
     'quran.ayah_jump_aria': 'Go to ayah',
@@ -169,6 +172,7 @@ const I18N: Record<Lang, Record<string, string>> = {
     'np.play_pause': 'Play or pause',
     'np.source_quran': 'Quran',
     'np.source_nasheed': 'Nasheed',
+    'np.read_along': 'Read along',
     'row.play': 'Play',
     'row.like': 'Like',
     'row.add_pl': 'Add to playlist',
@@ -313,6 +317,8 @@ const I18N: Record<Lang, Record<string, string>> = {
     'nav.settings': 'அமைப்புகள்',
     'sidebar.playlists': 'பிளேலிஸ்டுகள்',
     'sidebar.intent': 'திருக்குர்ஆன் மற்றும் நஷீத்களுக்காக உருவாக்கப்பட்டது; பொது இசைக்கு அல்ல.',
+    'sidebar.expand': 'பக்கப்பட்டியை விரி',
+    'sidebar.collapse': 'பக்கப்பட்டியைச் சுருக்கு',
     'menu.open': 'பட்டியலைத் திற',
     'menu.close': 'பட்டியலை மூடு',
     'search.placeholder': 'தேடல்',
@@ -377,6 +383,7 @@ const I18N: Record<Lang, Record<string, string>> = {
     'quran.reciter_next': 'அடுத்த ஓதுபவர்',
     'quran.reciter_aria': 'ஓதுபவரைத் தேர்ந்தெடு',
     'quran.ayah_label': 'வசனம்',
+    'quran.ayah_of': '{b} வசனங்களில் {a}வது',
     'quran.ayah_prev': 'முந்தைய வசனம்',
     'quran.ayah_next': 'அடுத்த வசனம்',
     'quran.ayah_jump_aria': 'வசனத்திற்குச் செல்',
@@ -430,6 +437,7 @@ const I18N: Record<Lang, Record<string, string>> = {
     'np.play_pause': 'இயக்கு அல்லது நிறுத்து',
     'np.source_quran': 'குர்ஆன்',
     'np.source_nasheed': 'நஷீத்',
+    'np.read_along': 'ஓதியபடி படிக்கவும்',
     'row.play': 'இயக்கு',
     'row.like': 'பிடித்தது',
     'row.add_pl': 'பிளேலிஸ்டில் சேர்',
@@ -1052,37 +1060,106 @@ const npVol = new Slider($('#np-vol'));
 const npEl = $('#now-playing');
 
 // --- NAVIGATION ---
-function setSidebarOpen(open: boolean) {
-  $('#sidebar').classList.toggle('open', open);
-  $('#sidebar-backdrop').classList.toggle('show', open);
+const sidebar = $('#sidebar');
+const sidebarToggle = $('#sidebar-toggle') as HTMLButtonElement;
+const sidebarMobile = window.matchMedia('(max-width: 768px)');
+
+function setSidebarCollapsed(collapsed: boolean, persist = true) {
+  const next = collapsed && !sidebarMobile.matches;
+  sidebar.classList.toggle('collapsed', next);
+  sidebarToggle.setAttribute('aria-expanded', String(!next));
+  const label = t(next ? 'sidebar.expand' : 'sidebar.collapse');
+  sidebarToggle.setAttribute('aria-label', label);
+  sidebarToggle.title = label;
+  if (persist) store('ns_sidebar_collapsed', next);
 }
+
+$$<HTMLElement>('.nav-item').forEach((item) => {
+  const label = item.querySelector('span')?.textContent?.trim();
+  if (label) item.title = label;
+});
+
+setSidebarCollapsed(load<boolean>('ns_sidebar_collapsed', false), false);
+
+function waveReveal(event: MouseEvent, reveal: () => void) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    reveal();
+    return;
+  }
+  const origin = event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : null;
+  const x = event.clientX || (origin ? origin.left + origin.width / 2 : window.innerWidth / 2);
+  const y = event.clientY || (origin ? origin.top + origin.height / 2 : window.innerHeight / 2);
+  document.querySelector('.screen-wave')?.remove();
+  const wave = document.createElement('div');
+  wave.className = 'screen-wave';
+  wave.setAttribute('aria-hidden', 'true');
+  wave.style.setProperty('--wave-x', `${x}px`);
+  wave.style.setProperty('--wave-y', `${y}px`);
+  let revealed = false;
+  wave.addEventListener('animationend', (animation) => {
+    if (animation.target !== wave) return;
+    if (animation.animationName === 'screen-wave-expand' && !revealed) {
+      revealed = true;
+      reveal();
+      wave.classList.add('screen-wave-release');
+    } else if (animation.animationName === 'screen-wave-release') {
+      wave.remove();
+    }
+  });
+  document.body.appendChild(wave);
+}
+
+function setSidebarOpen(open: boolean) {
+  const wasOpen = sidebar.classList.contains('open');
+  sidebar.classList.toggle('open', open);
+  $('#sidebar-backdrop').classList.toggle('show', open);
+  $('#menu-btn').setAttribute('aria-expanded', String(open));
+  const mobileClosed = sidebarMobile.matches && !open;
+  sidebar.setAttribute('aria-hidden', String(mobileClosed));
+  sidebar.inert = mobileClosed;
+  if (sidebarMobile.matches && open) window.setTimeout(() => $('#menu-close').focus(), 40);
+  else if (sidebarMobile.matches && wasOpen && !open) $('#menu-btn').focus();
+}
+
+sidebarToggle.addEventListener('click', () => setSidebarCollapsed(!sidebar.classList.contains('collapsed')));
 $('#menu-btn').addEventListener('click', () => setSidebarOpen(true));
 $('#menu-close').addEventListener('click', () => setSidebarOpen(false));
 $('#sidebar-backdrop').addEventListener('click', () => setSidebarOpen(false));
 $('#playlist-nav').addEventListener('click', () => setSidebarOpen(false));
+sidebarMobile.addEventListener('change', () => {
+  setSidebarOpen(false);
+  setSidebarCollapsed(load<boolean>('ns_sidebar_collapsed', false), false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && sidebarMobile.matches && sidebar.classList.contains('open')) setSidebarOpen(false);
+});
+setSidebarOpen(false);
 
 $$<HTMLElement>('.nav-item').forEach((btn) =>
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', (event) => {
     setSidebarOpen(false);
-    $$<HTMLElement>('.nav-item').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    const v = btn.dataset.view;
-    $$<HTMLElement>('.view').forEach((el) => el.classList.remove('active'));
-    if (v === 'search') {
-      $('#search-view').classList.add('active');
-    } else if (v === 'quran') {
-      $('#quran-view').classList.add('active');
-      loadQuran();
-    } else if (v === 'settings') {
-      $('#settings-view').classList.add('active');
-      void loadSettings();
-    } else if (v === 'provided') {
-      $('#provided-view').classList.add('active');
-      void loadProvided();
-    } else {
-      $('#library-view').classList.add('active');
-      loadLib(v);
-    }
+    if (btn.classList.contains('active')) return;
+    waveReveal(event, () => {
+      $$<HTMLElement>('.nav-item').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.dataset.view;
+      $$<HTMLElement>('.view').forEach((el) => el.classList.remove('active'));
+      if (v === 'search') {
+        $('#search-view').classList.add('active');
+      } else if (v === 'quran') {
+        $('#quran-view').classList.add('active');
+        loadQuran();
+      } else if (v === 'settings') {
+        $('#settings-view').classList.add('active');
+        void loadSettings();
+      } else if (v === 'provided') {
+        $('#provided-view').classList.add('active');
+        void loadProvided();
+      } else {
+        $('#library-view').classList.add('active');
+        loadLib(v);
+      }
+    });
   })
 );
 
@@ -1689,6 +1766,7 @@ $$<HTMLElement>('.quran-trans-lang').forEach((b) =>
     store('ns_qtrans', transLang);
     transLoadedKey = '';
     syncQuranTranslation();
+    syncNpQuran();
   })
 );
 
@@ -1924,7 +2002,7 @@ $('#quran-reader-listen').addEventListener('click', () => {
   if (!ch) return;
   const songs = quranSongs();
   const song = songs.find((s) => s.chapter_id === ch.id);
-  if (song) playSong(song, songs.indexOf(song), 'quran', false, false);
+  if (song) playSong(song, songs.indexOf(song), 'quran', false);
 });
 
 function stepQuranChapter(delta: number) {
@@ -2781,6 +2859,8 @@ function syncNowPlaying() {
   const ph = $('#np-art-ph');
   const bg = $('#np-bg') as HTMLElement;
   if (!currentSong) {
+    $('#np-quran-panel').classList.add('hidden');
+    npEl.classList.remove('quran-playing');
     $('#np-title').textContent = t('player.idle');
     $('#np-artist').textContent = '';
     $('#np-source').textContent = '';
@@ -2799,6 +2879,7 @@ function syncNowPlaying() {
   $('#np-title').textContent = currentSong.title;
   $('#np-artist').textContent = currentSong.channel;
   $('#np-source').textContent = currentSong.kind === 'quran' ? t('np.source_quran') : t('np.source_nasheed');
+  syncNpQuran();
   if (thumb) {
     art.src = thumb;
     art.style.display = 'block';
@@ -2828,6 +2909,101 @@ function syncNowPlaying() {
   $('#np-dur').textContent = fmt(dur);
   renderNpQueue();
 }
+
+let npQuranKey = '';
+let npQuranVerseIndex = -1;
+let npQuranRequest = 0;
+
+function npQuranIndex(count: number): number {
+  const duration = audio.duration || currentSong?.duration || 0;
+  if (!count || !duration) return 0;
+  return Math.max(0, Math.min(count - 1, Math.floor((audio.currentTime / duration) * count)));
+}
+
+function syncNpQuranVerse() {
+  if (currentSong?.kind !== 'quran' || !npQuranKey) return;
+  const data = transCache.get(npQuranKey);
+  if (!data?.verses.length) return;
+  const idx = npQuranIndex(data.verses.length);
+  if (idx === npQuranVerseIndex) return;
+  npQuranVerseIndex = idx;
+  const verse = data.verses[idx];
+  $('#np-quran-position').textContent = t('quran.ayah_of', { a: idx + 1, b: data.verses.length });
+  $('#np-quran-ar').textContent = verse.arabic;
+  $('#np-quran-text').textContent = verse.text;
+  $('#np-quran-prev').toggleAttribute('disabled', idx <= 0);
+  $('#np-quran-next').toggleAttribute('disabled', idx >= data.verses.length - 1);
+}
+
+function syncNpQuran() {
+  const panel = $('#np-quran-panel');
+  const isQuran = currentSong?.kind === 'quran' && !!currentSong.chapter_id;
+  panel.classList.toggle('hidden', !isQuran);
+  npEl.classList.toggle('quran-playing', isQuran);
+  if (!isQuran) {
+    npQuranKey = '';
+    npQuranVerseIndex = -1;
+    return;
+  }
+  const chapter = currentSong!.chapter_id!;
+  const lang = transLang === 'off' ? transDataLang : transLang;
+  const key = `${chapter}:${lang}`;
+  $$('.np-quran-lang').forEach((button) => button.classList.toggle('active', (button as HTMLElement).dataset.npLang === lang));
+  if (key !== npQuranKey) {
+    npQuranKey = key;
+    npQuranVerseIndex = -1;
+    $('#np-quran-ar').textContent = '';
+    $('#np-quran-text').textContent = t('quran.trans_loading');
+    const cached = transCache.get(key);
+    if (cached) {
+      syncNpQuranVerse();
+    } else {
+      const request = ++npQuranRequest;
+      void (async () => {
+        try {
+          const response = await fetch(`${API}/api/quran/translation/${chapter}?lang=${lang}`);
+          if (!response.ok) throw new Error('translation');
+          const result = (await response.json()) as { name?: string; verses?: { num: number; arabic: string; text: string }[] };
+          const data = { name: result.name || '', verses: result.verses || [] };
+          transCache.set(key, data);
+          if (request === npQuranRequest && currentSong?.kind === 'quran' && currentSong.chapter_id === chapter && npQuranKey === key) {
+            npQuranVerseIndex = -1;
+            syncNpQuranVerse();
+          }
+        } catch {
+          if (request === npQuranRequest && npQuranKey === key) $('#np-quran-text').textContent = t('quran.trans_err');
+        }
+      })();
+    }
+  } else {
+    syncNpQuranVerse();
+  }
+}
+
+$$<HTMLElement>('.np-quran-lang').forEach((button) => button.addEventListener('click', () => {
+  const lang = button.dataset.npLang;
+  if (lang !== 'en' && lang !== 'ta') return;
+  transLang = lang;
+  transDataLang = lang;
+  store('ns_qtrans', lang);
+  transLoadedKey = '';
+  syncQuranTranslation();
+  syncNpQuran();
+}));
+
+function stepNpQuranAyah(delta: number) {
+  if (currentSong?.kind !== 'quran' || !npQuranKey) return;
+  const data = transCache.get(npQuranKey);
+  if (!data?.verses.length || !audio.duration) return;
+  const next = npQuranIndex(data.verses.length) + delta;
+  if (next < 0 || next >= data.verses.length) return;
+  audio.currentTime = ((next + 0.01) / data.verses.length) * audio.duration;
+  audio.play().catch(playError);
+  syncNpQuranVerse();
+}
+
+$('#np-quran-prev').addEventListener('click', () => stepNpQuranAyah(-1));
+$('#np-quran-next').addEventListener('click', () => stepNpQuranAyah(1));
 
 function renderNpQueue() {
   const list = $('#np-queue-list');
@@ -3150,6 +3326,7 @@ setInterval(() => {
   $('#np-dur').textContent = fmt(audio.duration);
   ($('#player-progress i') as HTMLElement).style.width = p + '%';
   highlightTransAyah(true);
+  syncNpQuranVerse();
   pushDiscord();
 }, 250);
 
@@ -3435,6 +3612,7 @@ async function loadPlaylists() {
     row.className = 'pl-item-row';
     const b = document.createElement('button');
     b.className = 'pl-item';
+    b.title = pl.name;
     b.innerHTML = `<i class="fa-solid fa-list-ul"></i><span>${esc(pl.name)}</span>`;
     b.addEventListener('click', () => {
       activateLibraryNav();

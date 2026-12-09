@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap');
 
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{
@@ -1378,3 +1378,325 @@ body{
   }
   .np.queue-open .np-queue{transform:none}
 }
+
+/* Quran read-along in the full-screen player */
+.np.quran-playing .np-main{
+  display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.05fr);
+  grid-template-areas:"art info verses";gap:clamp(20px,2.5vw,36px);align-content:center;
+}
+.np.quran-playing .np-art-wrap{grid-area:art;width:min(100%,34vh,330px);border-radius:10px}
+.np.quran-playing .np-info{grid-area:info;width:100%;gap:20px}
+.np.quran-playing .np-title{text-align:left}
+.np.quran-playing .np-artist{text-align:left}
+.np.quran-playing .np-title-row{padding:0 44px 0 0}
+.np-quran-panel{
+  grid-area:verses;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,2vh,22px);
+  width:100%;min-width:0;min-height:min(390px,52vh);padding:clamp(18px,2vw,26px);
+  border:1px solid rgba(255,255,255,.09);border-radius:16px;
+  background:rgba(255,255,255,.055);box-shadow:inset 0 1px rgba(255,255,255,.04);
+  backdrop-filter:blur(12px);color:#e7ebe7;
+}
+.np-quran-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.np-quran-kicker{display:block;color:#c9a86c;font-size:10px;font-weight:700;letter-spacing:1.7px;text-transform:uppercase}
+.np-quran-position{display:block;margin-top:5px;color:#8f9a92;font-size:11px;font-variant-numeric:tabular-nums}
+.np-quran-langs{display:flex;gap:3px;padding:3px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.045)}
+.np-quran-lang{padding:6px 9px;border:0;border-radius:7px;background:transparent;color:#9ba59e;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.np-quran-lang.active{background:rgba(201,168,108,.17);color:#e3c98f}
+.np-quran-ar{max-height:36vh;overflow-y:auto;color:#f4e8c9;font-family:'Amiri','Noto Naskh Arabic',serif;font-size:clamp(27px,3.7vh,40px);font-weight:400;line-height:1.8;text-align:center;text-wrap:pretty;font-feature-settings:'kern','liga','calt';text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.np-quran-text{max-height:20vh;overflow-y:auto;margin:0;color:#e0e5e0;font-family:'Inter','Noto Sans Tamil',system-ui,sans-serif;font-size:clamp(13.5px,1.7vh,16px);font-weight:400;line-height:1.8;text-align:left;text-wrap:pretty;text-shadow:0 1px 12px rgba(0,0,0,.45)}
+.np-quran-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:auto;color:#a5afa7;font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.np-quran-nav button{width:34px;height:34px;border:1px solid rgba(255,255,255,.13);border-radius:50%;background:rgba(255,255,255,.06);color:#e2e7e2;cursor:pointer;backdrop-filter:blur(8px)}
+.np-quran-nav button:hover:not(:disabled){background:rgba(201,168,108,.2);color:#f0d69a}
+.np-quran-nav button:disabled{opacity:.35;cursor:default}
+@media(max-width:980px){
+  .np.quran-playing .np-main{
+    grid-template-columns:minmax(120px,.55fr) minmax(0,1fr);
+    grid-template-areas:"art info" "verses verses";align-content:start;overflow-y:auto;
+  }
+  .np.quran-playing .np-art-wrap{width:min(100%,28vh,220px)}
+  .np.quran-playing .np-quran-panel{min-height:190px}
+  .np-quran-ar{max-height:24vh}
+}
+@media(max-width:768px){
+  .np.quran-playing .np-main{display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:13px;padding:4px 0 14px}
+  .np.quran-playing .np-art-wrap{width:min(36vw,150px);border-radius:12px}
+  .np.quran-playing .np-info{width:100%;gap:10px}
+  .np.quran-playing .np-title{font-size:17px}
+  .np-quran-panel{width:100%;max-width:none;min-height:0;gap:10px;padding:14px;border-radius:14px}
+  .np-quran-ar{max-height:none;font-size:28px;line-height:1.7}
+  .np-quran-text{max-height:17vh;font-size:13.5px;line-height:1.7;text-align:center}
+  .np-quran-nav{gap:12px}
+}
+
+/* Quran hub refresh: brighter surfaces, calmer reading, open lists */
+#quran-view .quran-sticky{
+  background:linear-gradient(110deg,rgba(15,19,17,.97),rgba(22,28,24,.88));
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+#quran-view .quran-top .lib-title{font-size:clamp(28px,4vw,36px);letter-spacing:-1.1px;color:#f8f8f4}
+#quran-view .quran-top .lib-subtitle{color:#bdc8bf;font-size:14px}
+#quran-view .quran-mode{padding:4px;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+#quran-view .quran-mode-btn{padding:9px 17px;color:#c6cec7}
+#quran-view .quran-mode-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+#quran-view .quran-mode-btn.active{background:#f4f1e8;color:#17221a;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+#quran-view .quran-body{padding:22px 32px 40px}
+#quran-view .quran-home{gap:26px}
+#quran-view .quran-continue{
+  min-height:118px;padding:24px 28px;border:0;border-radius:20px;
+  background:radial-gradient(100% 170% at 100% 0%,rgba(255,255,255,.42),transparent 55%),linear-gradient(112deg,#f4f1e8 0%,#e9e5d8 58%,#d6c69f 100%);
+  box-shadow:0 16px 42px rgba(0,0,0,.22);color:#17221a;
+}
+#quran-view .quran-continue:hover{transform:translateY(-2px);box-shadow:0 20px 46px rgba(0,0,0,.28)}
+#quran-view .quran-continue-badge{width:54px;height:54px;background:rgba(255,255,255,.64);border-color:rgba(23,34,26,.1);color:#254a36;font-size:20px}
+#quran-view .quran-continue-kicker{color:#496750;letter-spacing:1.5px}
+#quran-view .quran-continue-title{color:#17221a;font-size:20px}
+#quran-view .quran-continue-ar{color:#55704d;font-family:'Amiri','Noto Naskh Arabic',serif;font-size:23px}
+#quran-view .quran-continue-meta{color:#586458;font-size:12.5px}
+#quran-view .quran-continue-go{width:40px;height:40px;background:#1d3a29;color:#fff;font-size:13px}
+#quran-view .quran-continue:hover .quran-continue-go{background:#28553a}
+#quran-view .quran-home-bar{gap:20px}
+#quran-view .quran-home-kicker{color:#f2efe6;font-size:13px;letter-spacing:.5px;text-transform:none}
+#quran-view .quran-home-count{color:#aeb9b0}
+#quran-view .quran-filter-row{min-height:46px;border-radius:999px;background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.12);padding-inline:17px}
+#quran-view .quran-filter-row:focus-within{border-color:rgba(244,241,232,.65);box-shadow:0 0 0 3px rgba(244,241,232,.09)}
+#quran-view .quran-filter-row i{color:#d5ddd6}
+#quran-view .quran-filter-row input{color:#fff}
+#quran-view .quran-filter-row input::placeholder{color:#adb8af}
+#quran-view .quran-grid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 22px}
+#quran-view .qs-card{min-height:70px;border:0;border-radius:0;border-bottom:1px solid rgba(255,255,255,.1);background:transparent}
+#quran-view .qs-card:hover{transform:none;background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.1)}
+#quran-view .qs-card.current{background:rgba(255,255,255,.075);box-shadow:none}
+#quran-view .qs-main{padding:12px 10px;gap:14px}
+#quran-view .qs-medallion{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.12);color:#e4e8e2}
+#quran-view .qs-card:hover .qs-medallion,#quran-view .qs-card.current .qs-medallion{background:#f4f1e8;border-color:#f4f1e8;color:#17221a}
+#quran-view .qs-name{font-size:14px;color:#f4f5f1}
+#quran-view .qs-ar{font-family:'Amiri','Noto Naskh Arabic',serif;font-size:19px;color:#e6d5aa}
+#quran-view .qs-meta{color:#aeb8b0;font-size:11.5px}
+#quran-view .qs-play{width:36px;height:36px;margin-right:12px;opacity:1;background:#f4f1e8;color:#17221a}
+#quran-view .qs-play:hover{background:#fff;color:#15251b;transform:scale(1.06)}
+#quran-view .quran-reader{gap:20px}
+#quran-view .quran-reader-back{background:transparent;border-color:rgba(255,255,255,.14);color:#e2e8e2}
+#quran-view .quran-reader-back:hover{background:rgba(255,255,255,.1);color:#fff}
+#quran-view .quran-reader-listen{background:#f4f1e8;color:#17221a;box-shadow:0 6px 18px rgba(0,0,0,.16)}
+#quran-view .quran-reader-listen:hover{background:#fff;box-shadow:0 9px 24px rgba(0,0,0,.22)}
+#quran-view .quran-trans{max-width:1050px;margin:0 auto;width:100%;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
+#quran-view .quran-read-head{padding:24px 10px 22px;border-bottom:1px solid rgba(255,255,255,.13);background:radial-gradient(80% 140% at 100% 0%,rgba(255,255,255,.07),transparent 60%)}
+#quran-view .quran-read-medallion{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2)}
+#quran-view .quran-read-medallion span{color:#f4f1e8}
+#quran-view .quran-read-name{font-size:21px;color:#fff}
+#quran-view .quran-read-arabic{font-family:'Amiri','Noto Naskh Arabic',serif;font-size:25px;color:#e7d9b7}
+#quran-view .quran-read-meta{color:#b6c0b8;font-size:12.5px}
+#quran-view .quran-read-pick{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#f3f3ed}
+#quran-view .quran-read-pick:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32)}
+#quran-view .quran-trans-head{padding:16px 8px;border-bottom-color:rgba(255,255,255,.13)}
+#quran-view .quran-trans-label{color:#e7d9b7;letter-spacing:1px}
+#quran-view .quran-trans-src{color:#b8c1b9}
+#quran-view .quran-trans-langs{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+#quran-view .quran-trans-lang{color:#c3ccc4}
+#quran-view .quran-trans-lang.active{background:#f4f1e8;color:#17221a}
+#quran-view .quran-trans-body{padding:12px 0 24px}
+#quran-view .quran-reader .quran-ayah{max-width:920px;padding:24px 20px;margin:0 auto;border-bottom:1px solid rgba(255,255,255,.09);border-radius:0}
+#quran-view .quran-reader .quran-ayah:hover{background:rgba(255,255,255,.045)}
+#quran-view .quran-reader .quran-ayah.active{background:rgba(255,255,255,.08);box-shadow:inset 3px 0 0 #e7d9b7}
+#quran-view .quran-ayah-ar{font-family:'Amiri','Noto Naskh Arabic',serif;font-size:clamp(28px,3vw,36px);line-height:1.9;color:#f8f6ef;text-align:center}
+#quran-view .quran-ayah-badge{background:rgba(244,241,232,.12);border-color:rgba(244,241,232,.32);color:#f0e5c7}
+#quran-view .quran-ayah.active .quran-ayah-badge{background:#f4f1e8;border-color:#f4f1e8;color:#17221a}
+#quran-view .quran-ayah-text{max-width:68ch;margin:4px auto 0;color:#c3ccc4;font-family:'Inter','Noto Sans Tamil',system-ui,sans-serif;font-size:16px;line-height:1.9;text-align:center}
+#quran-view .quran-ayah.active .quran-ayah-text{color:#fff}
+#quran-view .quran-bismillah span{font-family:'Amiri','Noto Naskh Arabic',serif;font-size:34px;color:#e7d9b7}
+#quran-view .quran-ayah-nav{width:34px;height:34px;background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:#eef1eb}
+#quran-view .ayah-jump-input{border-radius:9px;background:rgba(255,255,255,.07);color:#fff}
+#quran-view .quran-reader-foot{max-width:1050px;width:100%;margin:0 auto}
+#quran-view .quran-foot-btn{min-height:44px;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.055);color:#e5eae5}
+#quran-view .quran-foot-btn:hover:not(:disabled){background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#fff}
+#quran-view .quran-listen{gap:22px}
+#quran-view .quran-listen-top{justify-content:flex-start}
+#quran-view .quran-listen-top .lib-actions{padding:0}
+#quran-view #quran-play{width:52px;height:52px;background:#f4f1e8;color:#17221a}
+#quran-view #quran-play:hover{background:#fff}
+#quran-view #quran-shuffle{width:44px;height:44px;background:rgba(255,255,255,.09);color:#f4f1e8}
+#quran-view #quran-shuffle:hover{background:rgba(255,255,255,.17);color:#fff}
+#quran-view .quran-reciter-block{padding:20px 22px 15px;margin:0;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:rgba(255,255,255,.045)}
+#quran-view .quran-reciter-label{color:#f1f2ed;letter-spacing:.7px;text-transform:none;font-size:13px}
+#quran-view .quran-reciter-pos{color:#b4beb5}
+#quran-view .quran-reciter-nav{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);color:#e7ece7}
+#quran-view .quran-reciter-nav:hover{background:rgba(255,255,255,.16);color:#fff}
+#quran-view .quran-reciter-rail::before{background:linear-gradient(90deg,#151a17,transparent)}
+#quran-view .quran-reciter-rail::after{background:linear-gradient(270deg,#151a17,transparent)}
+#quran-view .quran-reciter-chip{min-height:46px;border-color:rgba(255,255,255,.13);background:rgba(255,255,255,.06);color:#e2e8e2}
+#quran-view .quran-reciter-chip:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.24);color:#fff}
+#quran-view .quran-reciter-chip.active{background:#f4f1e8;border-color:#f4f1e8;color:#17221a;box-shadow:0 7px 18px rgba(0,0,0,.2)}
+#quran-view .quran-reciter-chip i{background:rgba(255,255,255,.12);color:#cbd4cc}
+#quran-view .quran-reciter-chip.active i{background:rgba(23,34,26,.1);color:#274b35}
+#quran-view #quran-list{margin-top:2px}
+#quran-view #quran-list .track-row{min-height:62px;border-bottom:1px solid rgba(255,255,255,.075);border-radius:0;padding:10px 12px}
+#quran-view #quran-list .track-row:hover{background:rgba(255,255,255,.06)}
+#quran-view #quran-list .track-row.playing{background:rgba(255,255,255,.08)}
+#quran-view #quran-list .quran-row .track-num{border-radius:50%;background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.12);color:#f0e5c7}
+#quran-view #quran-list .quran-row.playing .track-num{background:#f4f1e8;border-color:#f4f1e8;color:#17221a}
+#quran-view #quran-list .quran-row.playing .track-name{color:#fff}
+#quran-view #quran-list .track-channel,#quran-view #quran-list .track-dur{color:#b5c0b7}
+#quran-view #quran-list .track-ar{font-family:'Amiri','Noto Naskh Arabic',serif;color:#e7d9b7}
+
+/* Immersive Quran now-playing layout */
+.np.quran-playing .np-shell{max-width:1360px;padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)}
+.np.quran-playing .np-head{padding-bottom:10px}
+.np.quran-playing .np-head-source{color:#f0e7d3}
+.np.quran-playing .np-main{grid-template-columns:minmax(0,.86fr) minmax(0,1fr) minmax(0,1.12fr);gap:clamp(26px,3.4vw,54px)}
+.np.quran-playing .np-art-wrap{width:min(100%,38vh,380px);border-radius:8px;box-shadow:0 32px 90px rgba(0,0,0,.4)}
+.np.quran-playing .np-info{gap:clamp(18px,2.5vh,28px)}
+.np.quran-playing .np-title{font-size:clamp(22px,3.5vh,32px);color:#fff}
+.np.quran-playing .np-artist{color:#d0d7d0;font-size:14px}
+.np.quran-playing .np-fav{background:rgba(255,255,255,.1);color:#f2f4f2}
+.np.quran-playing .np-fav:hover{background:rgba(255,255,255,.2)}
+.np.quran-playing .np-fav .fav-on{color:#e9d39f}
+.np.quran-playing .np-controls{gap:clamp(12px,2vw,24px)}
+.np.quran-playing .np-ctrl{color:rgba(255,255,255,.78)}
+.np.quran-playing .np-ctrl:hover{color:#fff}
+.np.quran-playing .np-ctrl.active{color:#f0d69a}
+.np.quran-playing .np-play{background:#f4f1e8;color:#17221a;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.np.quran-playing .np-play:hover{background:#fff}
+.np.quran-playing .np-seek .slider-fill{background:#f4f1e8}
+.np.quran-playing .np-seek .slider-env{background:rgba(255,255,255,.28)}
+.np.quran-playing .np-quran-panel{
+  min-height:0;padding:10px 0 10px clamp(24px,3vw,44px);border:0;border-left:1px solid rgba(255,255,255,.2);
+  border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;gap:clamp(18px,3vh,30px);
+}
+.np.quran-playing .np-quran-head{align-items:flex-start}
+.np.quran-playing .np-quran-kicker{color:#eee5d1;font-size:10px;letter-spacing:2px}
+.np.quran-playing .np-quran-position{color:rgba(255,255,255,.72);font-size:12px}
+.np.quran-playing .np-quran-langs{gap:4px;padding:0;border:0;border-radius:0;background:none}
+.np.quran-playing .np-quran-lang{padding:7px 10px;border-radius:999px;color:rgba(255,255,255,.68)}
+.np.quran-playing .np-quran-lang:hover{color:#fff;background:rgba(255,255,255,.09)}
+.np.quran-playing .np-quran-lang.active{background:#f4f1e8;color:#17221a}
+.np.quran-playing .np-quran-ar{max-height:35vh;font-size:clamp(30px,4vh,46px);line-height:1.9;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.28)}
+.np.quran-playing .np-quran-text{max-height:22vh;font-size:clamp(14px,1.8vh,17px);line-height:1.85;color:rgba(255,255,255,.88);text-align:left}
+.np.quran-playing .np-quran-nav{justify-content:flex-start;gap:12px;margin-top:0;color:rgba(255,255,255,.72)}
+.np.quran-playing .np-quran-nav span{min-width:50px;text-align:center}
+.np.quran-playing .np-quran-nav button{width:38px;height:38px;border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;backdrop-filter:blur(8px)}
+.np.quran-playing .np-quran-nav button:hover:not(:disabled){background:#f4f1e8;border-color:#f4f1e8;color:#17221a}
+.np.quran-playing .np-quran-nav button:disabled{opacity:.35}
+@media(max-width:768px){
+  #quran-view .quran-body{padding:14px 16px 30px}
+  #quran-view .quran-home{gap:20px}
+  #quran-view .quran-continue{min-height:100px;padding:16px;border-radius:16px}
+  #quran-view .quran-continue-title{font-size:16px}
+  #quran-view .quran-continue-ar{font-size:20px}
+  #quran-view .quran-home-bar{gap:10px}
+  #quran-view .quran-grid{grid-template-columns:1fr;gap:0}
+  #quran-view .qs-card{min-height:64px}
+  #quran-view .qs-main{padding:10px 6px;gap:11px}
+  #quran-view .qs-play{width:34px;height:34px;margin-right:6px}
+  #quran-view .quran-reader{gap:14px}
+  #quran-view .quran-read-head{padding:17px 4px;gap:10px}
+  #quran-view .quran-read-name{font-size:18px}
+  #quran-view .quran-read-arabic{font-size:22px}
+  #quran-view .quran-trans-head{padding:13px 2px;align-items:flex-start}
+  #quran-view .quran-trans-tools{gap:7px}
+  #quran-view .quran-reader .quran-ayah{padding:20px 8px}
+  #quran-view .quran-ayah-ar{font-size:28px;line-height:1.9}
+  #quran-view .quran-ayah-text{font-size:14.5px;line-height:1.8}
+  #quran-view .quran-reciter-block{padding:15px 12px 10px;border-radius:14px}
+  #quran-view #quran-list .track-row{padding:8px 5px}
+}
+@media(max-width:980px){
+  .np.quran-playing .np-shell{padding-left:28px;padding-right:28px}
+  .np.quran-playing .np-quran-panel{padding-left:24px}
+}
+@media(max-width:768px){
+  .np.quran-playing .np-shell{padding-left:18px;padding-right:18px}
+  .np.quran-playing .np-main{gap:16px}
+  .np.quran-playing .np-art-wrap{width:min(42vw,170px);border-radius:9px}
+  .np.quran-playing .np-info{gap:11px}
+  .np.quran-playing .np-title-row{padding-right:40px}
+  .np.quran-playing .np-quran-panel{gap:13px;padding:16px 2px 8px;border-left:0;border-top:1px solid rgba(255,255,255,.18)}
+  .np.quran-playing .np-quran-head{align-items:center}
+  .np.quran-playing .np-quran-ar{font-size:30px;line-height:1.75}
+  .np.quran-playing .np-quran-text{text-align:center;font-size:14px;line-height:1.75}
+  .np.quran-playing .np-quran-nav{justify-content:center}
+}
+
+/* Animated navigation rail, adapted to Quran's green and gold palette */
+.sidebar{
+  position:relative;flex:0 0 260px;overflow:hidden;
+  transition:flex-basis .34s cubic-bezier(.22,1,.36,1),width .34s cubic-bezier(.22,1,.36,1),min-width .34s cubic-bezier(.22,1,.36,1),padding .25s ease;
+}
+.sidebar-brand{min-width:0;transition:padding .25s ease}
+.sidebar-toggle{
+  width:34px;height:34px;flex:0 0 34px;margin-left:auto;
+  display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.08);
+  border-radius:10px;background:rgba(255,255,255,.045);color:#adb7af;cursor:pointer;
+  transition:background .18s,color .18s,border-color .18s,transform .32s cubic-bezier(.22,1,.36,1);
+}
+.sidebar-toggle:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.15);color:#fff}
+.sidebar-toggle:focus-visible{outline:2px solid #c9a86c;outline-offset:2px}
+.sidebar.collapsed{width:76px;min-width:76px;flex-basis:76px;padding-inline:8px}
+.sidebar.collapsed .sidebar-brand{
+  display:grid;grid-template-columns:1fr;justify-items:center;gap:10px;
+  padding:4px 0 18px;
+}
+.sidebar.collapsed .brand-text{display:none}
+.sidebar.collapsed .sidebar-toggle{margin:0;transform:rotate(180deg)}
+.sidebar .nav-item{
+  position:relative;min-height:42px;overflow:hidden;white-space:nowrap;
+  transition:color .18s,background .18s,padding .28s cubic-bezier(.22,1,.36,1),gap .28s ease;
+}
+.sidebar .nav-item::before{
+  content:'';position:absolute;left:3px;top:10px;bottom:10px;width:3px;border-radius:4px;
+  background:#1db954;opacity:0;transform:scaleY(.6);transition:opacity .18s,transform .22s cubic-bezier(.22,1,.36,1);
+}
+.sidebar .nav-item.active::before{opacity:1;transform:scaleY(1)}
+.sidebar .nav-item[data-view="quran"].active::before{background:#c9a86c}
+.sidebar .nav-item[data-view="quran"].active i{color:#e3c68d}
+.sidebar .nav-item span{display:inline-block;max-width:190px;overflow:hidden;text-overflow:ellipsis;transition:max-width .28s ease,opacity .18s ease,transform .28s ease}
+.sidebar.collapsed .sidebar-nav{gap:5px}
+.sidebar.collapsed .nav-item{justify-content:center;gap:0;padding:10px 0;border-radius:13px}
+.sidebar.collapsed .nav-item::before{left:0;top:11px;bottom:11px}
+.sidebar.collapsed .nav-item i{width:24px;font-size:16px}
+.sidebar.collapsed .nav-item span{max-width:0;opacity:0;transform:translateX(-5px)}
+.sidebar.collapsed .sidebar-sep{margin:10px 8px;background:rgba(255,255,255,.1)}
+.sidebar.collapsed .sidebar-section{justify-content:center;padding:5px 0}
+.sidebar.collapsed .sidebar-section>span,.sidebar.collapsed .sidebar-intent,.sidebar.collapsed .sidebar-ver{display:none}
+.sidebar.collapsed .sidebar-add{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.06);color:#d7dfd8}
+.sidebar.collapsed .sidebar-add:hover{background:rgba(29,185,84,.2);color:#8ce5a7}
+.sidebar.collapsed .sidebar-playlists{gap:5px;padding-top:4px}
+.sidebar.collapsed .pl-item-row{justify-content:center}
+.sidebar.collapsed .pl-item{justify-content:center;gap:0;padding:10px 0;border-radius:12px}
+.sidebar.collapsed .pl-item span{max-width:0;opacity:0;overflow:hidden}
+.sidebar.collapsed .pl-item i{width:24px;text-align:center}
+.sidebar.collapsed .pl-del{display:none!important}
+.main{min-width:0}
+@media(max-width:768px){
+  .sidebar{flex:0 0 280px;width:280px;min-width:280px;overflow-y:auto;border-radius:0 20px 20px 0;box-shadow:18px 0 55px rgba(0,0,0,.38);transition:transform .38s cubic-bezier(.22,1,.36,1)}
+  .sidebar.collapsed{flex:0 0 280px;width:280px;min-width:280px;padding:16px 8px}
+  .sidebar.collapsed .sidebar-brand{display:flex;justify-items:initial;gap:10px;padding:4px 12px 24px}
+  .sidebar.collapsed .brand-text{display:flex}
+  .sidebar-toggle{display:none}
+  .sidebar.collapsed .nav-item{justify-content:flex-start;gap:14px;padding:10px 14px}
+  .sidebar.collapsed .nav-item span{max-width:190px;opacity:1;transform:none}
+  .sidebar.collapsed .sidebar-section{justify-content:space-between;padding:8px 12px 6px}
+  .sidebar.collapsed .sidebar-section>span,.sidebar.collapsed .sidebar-intent,.sidebar.collapsed .sidebar-ver{display:initial}
+  .sidebar.collapsed .sidebar-playlists{gap:1px;padding-top:0}
+  .sidebar.collapsed .pl-item-row{justify-content:initial}
+  .sidebar.collapsed .pl-item{justify-content:flex-start;gap:12px;padding:8px 12px}
+  .sidebar.collapsed .pl-item span{max-width:190px;opacity:1}
+  .sidebar-backdrop{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);transition:opacity .32s ease}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar,.sidebar *,.sidebar-backdrop{transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+.screen-wave{
+  position:fixed;inset:0;z-index:999;pointer-events:none;opacity:.94;
+  clip-path:circle(0 at var(--wave-x) var(--wave-y));
+  background:
+    radial-gradient(circle at var(--wave-x) var(--wave-y),rgba(9,14,11,.98) 0 46%,rgba(9,14,11,.35) 61%,transparent 76%),
+    conic-gradient(from 22deg,#1db954 0deg,#80d597 62deg,#e8d7aa 126deg,#f4f1e8 174deg,#c9a86c 236deg,#237344 302deg,#1db954 360deg);
+  filter:saturate(.82);will-change:clip-path,opacity;
+  animation:screen-wave-expand .48s cubic-bezier(.22,.78,.28,1) forwards;
+}
+.screen-wave.screen-wave-release{animation:screen-wave-release .2s ease-out forwards}
+@keyframes screen-wave-expand{
+  to{clip-path:circle(160vmax at var(--wave-x) var(--wave-y))}
+}
+@keyframes screen-wave-release{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.screen-wave{display:none!important;animation:none!important}}

@@ -18,6 +18,9 @@
       <div class="brand-text">
         <span class="brand-name">Quran</span>
       </div>
+      <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" data-i18n-title="sidebar.collapse" title="Collapse sidebar" aria-label="Collapse sidebar">
+        <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
+      </button>
       <button id="menu-close" class="menu-close" type="button" data-i18n-aria="menu.close" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button>
     </div>
 
@@ -593,6 +596,22 @@
           </div>
         </div>
       </div>
+      <section id="np-quran-panel" class="np-quran-panel hidden" aria-label="Quran read along">
+        <div class="np-quran-head">
+          <div><span class="np-quran-kicker" data-i18n="np.read_along">Read along</span><span id="np-quran-position" class="np-quran-position"></span></div>
+          <div class="np-quran-langs" role="group" aria-label="Translation">
+            <button type="button" class="np-quran-lang" data-np-lang="en">EN</button>
+            <button type="button" class="np-quran-lang" data-np-lang="ta">தமிழ்</button>
+          </div>
+        </div>
+        <div id="np-quran-ar" class="np-quran-ar" lang="ar" dir="rtl"></div>
+        <p id="np-quran-text" class="np-quran-text"></p>
+        <div class="np-quran-nav">
+          <button id="np-quran-prev" type="button" data-i18n-title="quran.ayah_prev" title="Previous ayah" aria-label="Previous ayah"><i class="fa-solid fa-arrow-left"></i></button>
+          <span data-i18n="quran.ayah_label">Ayah</span>
+          <button id="np-quran-next" type="button" data-i18n-title="quran.ayah_next" title="Next ayah" aria-label="Next ayah"><i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </section>
     </div>
   </div>
   <aside class="np-queue" id="np-queue-panel" aria-hidden="true">
