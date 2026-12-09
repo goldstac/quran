@@ -1136,30 +1136,28 @@ document.addEventListener('keydown', (event) => {
 setSidebarOpen(false);
 
 $$<HTMLElement>('.nav-item').forEach((btn) =>
-  btn.addEventListener('click', (event) => {
+  btn.addEventListener('click', () => {
     setSidebarOpen(false);
     if (btn.classList.contains('active')) return;
-    waveReveal(event, () => {
-      $$<HTMLElement>('.nav-item').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const v = btn.dataset.view;
-      $$<HTMLElement>('.view').forEach((el) => el.classList.remove('active'));
-      if (v === 'search') {
-        $('#search-view').classList.add('active');
-      } else if (v === 'quran') {
-        $('#quran-view').classList.add('active');
-        loadQuran();
-      } else if (v === 'settings') {
-        $('#settings-view').classList.add('active');
-        void loadSettings();
-      } else if (v === 'provided') {
-        $('#provided-view').classList.add('active');
-        void loadProvided();
-      } else {
-        $('#library-view').classList.add('active');
-        loadLib(v);
-      }
-    });
+    $$<HTMLElement>('.nav-item').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const v = btn.dataset.view;
+    $$<HTMLElement>('.view').forEach((el) => el.classList.remove('active'));
+    if (v === 'search') {
+      $('#search-view').classList.add('active');
+    } else if (v === 'quran') {
+      $('#quran-view').classList.add('active');
+      loadQuran();
+    } else if (v === 'settings') {
+      $('#settings-view').classList.add('active');
+      void loadSettings();
+    } else if (v === 'provided') {
+      $('#provided-view').classList.add('active');
+      void loadProvided();
+    } else {
+      $('#library-view').classList.add('active');
+      loadLib(v);
+    }
   })
 );
 
@@ -1993,16 +1991,16 @@ $$<HTMLElement>('.quran-mode-btn').forEach((b) =>
 
 $('#quran-reader-back').addEventListener('click', () => closeQuranReader());
 
-$('#quran-continue-card').addEventListener('click', () => {
-  if (readerChapter()) openQuranReader(readChapterId);
+$('#quran-continue-card').addEventListener('click', (event) => {
+  if (readerChapter()) waveReveal(event, () => openQuranReader(readChapterId));
 });
 
-$('#quran-reader-listen').addEventListener('click', () => {
+$('#quran-reader-listen').addEventListener('click', (event) => {
   const ch = readerChapter();
   if (!ch) return;
   const songs = quranSongs();
   const song = songs.find((s) => s.chapter_id === ch.id);
-  if (song) playSong(song, songs.indexOf(song), 'quran', false);
+  if (song) waveReveal(event, () => playSong(song, songs.indexOf(song), 'quran', false));
 });
 
 function stepQuranChapter(delta: number) {

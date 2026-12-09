@@ -316,18 +316,19 @@ matching section and note the platform when it is not cross-platform.
 
 ## Done
 
-- [x] Add a brand-colored Wave Reveal transition between main app views
-  (2026-12-10, uncommitted on `development`): the expanding green, gold, and
-  ivory wave begins at the selected navigation item, then releases to show the
-  new view. It respects reduced-motion preferences.
+- [x] Add a brand-colored Wave Reveal for prominent Quran actions
+  (2026-12-10, base implementation committed as `07ecaf1`; scoped to Continue
+  Reading and Listen on `development`): the expanding green, gold, and ivory
+  wave begins at the clicked action, then reveals the reader or player. It
+  respects reduced-motion preferences.
 
-- [x] Add an animated, collapsible app sidebar (2026-12-10, uncommitted on
-  `development`): desktop navigation folds to a persisted icon rail with
+- [x] Add an animated, collapsible app sidebar (2026-12-10, committed as
+  `07ecaf1` on `development`): desktop navigation folds to a persisted icon rail with
   tooltips, while mobile keeps an animated drawer with backdrop, Escape close,
   and focus handling. Styling follows the app's green and gold accents.
 
 - [x] Integrate Quran listening with the full-screen player (2026-12-06,
-  uncommitted on `development`): the reader's Listen button opens the player,
+  committed as `07ecaf1` on `development`): the reader's Listen button opens the player,
   which now uses a responsive Spotify-style layout with the active ayah in
   Arabic and English or Tamil on a translucent shared-background panel, using
   Amiri for Arabic and a clear sans-serif translation font. The verse follows
@@ -338,7 +339,7 @@ matching section and note the platform when it is not cross-platform.
   and read-along layout with no heavy verse card.
 
 - [x] Redesigned the Quran section into a reading-first hub (2026-12-05,
-  uncommitted on `development`, stacked on the full-screen player work below:
+  committed as `07ecaf1` on `development`, stacked on the full-screen player work below:
   `web/ts/app.ts`, `web/static/app.js`, `web/static/style.css`,
   `web/templates/index.html`, `AGENTS.md`, this board). The sticky header now
   has a Read (default) / Listen switch persisted as `ns_qmode`. Read mode is a
@@ -365,7 +366,7 @@ matching section and note the platform when it is not cross-platform.
   grid overflow on phones). Android embeds the same `web/` files, so no
   `server.rs` change was needed. Noted on the website repo's task board so the
   site can advertise the reading-first Quran section when this ships.
-- [x] Full-screen now-playing player (2026-12-05, uncommitted on `development`:
+- [x] Full-screen now-playing player (2026-12-05, committed as `07ecaf1` on `development`:
   `web/ts/app.ts`, `web/static/app.js`, `web/static/style.css`,
   `web/templates/index.html`, plus this board and `AGENTS.md`). Playing a track
   now slides up a Spotify-style `#now-playing` screen: blurred artwork backdrop,
