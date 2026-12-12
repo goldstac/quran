@@ -1,6 +1,9 @@
 import os
 import sys
 import tempfile
+import socket
+import threading
+from io import BytesIO
 
 import app as backend
 
@@ -267,7 +270,10 @@ def test_open_blocks_non_youtube(client):
 
 
 def test_origin_guard_allows_loopback(client):
-    r = client.get("/api/version", headers={"Origin": "http://127.0.0.1:5000"})
+    r = client.get(
+        "/api/version",
+        headers={"Host": "127.0.0.1:5000", "Origin": "http://127.0.0.1:5000"},
+    )
     assert r.status_code == 200
     r = client.get("/api/version", headers={"Host": "localhost:5000", "Origin": "tauri://localhost"})
     assert r.status_code == 200
@@ -276,10 +282,60 @@ def test_origin_guard_allows_loopback(client):
 def test_origin_guard_blocks_cross_origin(client):
     r = client.get("/api/version", headers={"Origin": "https://evil.example.com"})
     assert r.status_code == 403
-    r = client.get("/api/version", headers={"Host": "attacker.example:5000"})
-    assert r.status_code == 403
 
 
+def test_origin_guard_blocks_other_local_ports_on_form_mutations(client):
+    client.post("/api/library/add", json=SONG)
+    headers = {"Host": "localhost:5000", "Origin": "http://localhost:3000"}
+    cleared = client.post(
+        "/api/library/clear", data="", content_type="application/x-www-form-urlencoded", headers=headers
+    )
+    assert cleared.status_code == 403
+    assert [song["id"] for song in client.get("/api/library").get_json()["songs"]] == [SONG["id"]]
+    uploaded = client.post(
+        "/api/local", data={"file": (BytesIO(b"not-audio"), "attack.mp3")}, headers=headers
+    )
+    assert uploaded.status_code == 403
+
+
+def test_origin_guard_requires_exact_local_port(client):
+    headers = {"Host": "localhost:5000", "Origin": "http://localhost:5000"}
+    assert client.get("/api/version", headers=headers).status_code == 200
+    assert client.post("/api/cache/clear", headers=headers).status_code == 200
+    assert client.get("/api/version", headers={"Host": "attacker.example:5000"}).status_code == 403
+
+
+def test_private_permissions_and_discord_frame_limit(client):
+    if os.name == "posix":
+        backend.ensure_dirs()
+        path = store_file("private")
+        backend._secure_data_permissions()
+        assert os.stat(backend.DATA_DIR).st_mode & 0o777 == 0o700
+        assert os.stat(backend.DOWNLOAD_DIR).st_mode & 0o777 == 0o700
+        assert os.stat(path).st_mode & 0o777 == 0o600
+        assert os.stat(backend.LIB_FILE).st_mode & 0o777 == 0o600
+        backend._discord_pref_save({"enabled": True})
+        assert os.stat(backend._DISCORD_PREF_FILE).st_mode & 0o777 == 0o600
+
+        imported = client.post("/api/local", data={"file": (BytesIO(b"mp3data"), "import.mp3")})
+        assert imported.status_code == 200
+        import_path = imported.get_json()["song"]["filepath"]
+        assert os.stat(import_path).st_mode & 0o777 == 0o600
+
+    bridge = backend.DiscordBridge.__new__(backend.DiscordBridge)
+    bridge._lock = threading.Lock()
+    bridge._sock = None
+    bridge._connected = False
+    bridge._last_sent = None
+    reader, writer = socket.socketpair()
+    bridge._sock = reader
+    thread = threading.Thread(target=bridge._reader, args=(reader,))
+    thread.start()
+    writer.sendall((1).to_bytes(4, "little") + (bridge.MAX_FRAME_BYTES + 1).to_bytes(4, "little"))
+    thread.join(timeout=2)
+    writer.close()
+    assert not thread.is_alive()
+    assert bridge._sock is None
 def test_origin_guard_allows_lan_ip_host_when_bound_wide(monkeypatch):
     monkeypatch.setattr(backend, "_BIND", "0.0.0.0")
     r = backend.app.test_client().get(

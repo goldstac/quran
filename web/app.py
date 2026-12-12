@@ -7,7 +7,7 @@ app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024 * 1024
 
 _BIND = os.environ.get("QURAN_BIND", "127.0.0.1")
-_ALLOWED_ORIGIN = re.compile(r"^(?:https?://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?|tauri://localhost|http://tauri\.localhost)$")
+_TRUSTED_TAURI_ORIGINS = {"tauri://localhost", "http://tauri.localhost"}
 
 
 def _is_ip_literal(host):
@@ -26,11 +26,18 @@ def _same_origin_guard():
     if hostname not in ("127.0.0.1", "localhost", "::1") and not _is_ip_literal(hostname):
         return jsonify({"error": "forbidden"}), 403
     origin = request.headers.get("Origin")
-    if origin is not None and not _ALLOWED_ORIGIN.match(origin):
-        if _BIND == "127.0.0.1":
-            return jsonify({"error": "forbidden"}), 403
-        m = re.match(r"^(?:https?)://([^/?#]+)$", origin)
-        if not m or m.group(1) != request.host:
+    if origin is not None and origin not in _TRUSTED_TAURI_ORIGINS:
+        parsed_origin = urllib.parse.urlsplit(origin)
+        same_origin = (
+            parsed_origin.scheme.lower() == request.scheme.lower()
+            and parsed_origin.netloc.lower() == request.host.lower()
+            and not parsed_origin.path
+            and not parsed_origin.query
+            and not parsed_origin.fragment
+            and parsed_origin.username is None
+            and parsed_origin.password is None
+        )
+        if not same_origin:
             return jsonify({"error": "forbidden"}), 403
     return None
 
@@ -66,6 +73,32 @@ if not os.path.exists(DATA_DIR) and os.path.exists(OLD_DATA_DIR):
     os.rename(OLD_DATA_DIR, DATA_DIR)
 
 os.makedirs(DATA_DIR, exist_ok=True)
+def _secure_data_permissions():
+    if os.name != "posix":
+        return
+    for root, dirs, files in os.walk(DATA_DIR, followlinks=False):
+        try:
+            os.chmod(root, 0o700)
+        except OSError:
+            pass
+        for name in dirs:
+            path = os.path.join(root, name)
+            if not os.path.islink(path):
+                try:
+                    os.chmod(path, 0o700)
+                except OSError:
+                    pass
+        for name in files:
+            path = os.path.join(root, name)
+            if os.path.islink(path):
+                continue
+            try:
+                os.chmod(path, 0o600)
+            except OSError:
+                pass
+
+
+_secure_data_permissions()
 LIB_FILE = os.path.join(DATA_DIR, "library.json")
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
 
@@ -202,6 +235,8 @@ def save_lib(data):
     tmp = LIB_FILE + ".tmp"
     with open(tmp, "w") as f:
         json.dump(data, f, indent=2)
+    if os.name == "posix":
+        os.chmod(tmp, 0o600)
     os.replace(tmp, LIB_FILE)
 
 
@@ -367,6 +402,7 @@ LOCAL_DIR = os.path.join(DATA_DIR, "local")
 def ensure_dirs():
     os.makedirs(DOWNLOAD_DIR, exist_ok=True)
     os.makedirs(LOCAL_DIR, exist_ok=True)
+    _secure_data_permissions()
 
 
 def in_dir(path, directory):
@@ -514,6 +550,11 @@ def _download_worker(sid):
                 produced = os.path.join(DOWNLOAD_DIR, f)
                 break
         if proc.returncode == 0 and produced:
+            if os.name == "posix":
+                try:
+                    os.chmod(produced, 0o600)
+                except OSError:
+                    pass
             entry["state"] = "done"
             entry["progress"] = 100
             entry.pop("error", None)
@@ -694,6 +735,8 @@ def store_local_art(sid, raw):
     try:
         with open(path, "wb") as h:
             h.write(data)
+        if os.name == "posix":
+            os.chmod(path, 0o600)
     except OSError:
         return ""
     return path
@@ -750,6 +793,8 @@ def api_local():
     path = os.path.join(LOCAL_DIR, sid + ext)
     try:
         f.save(path)
+        if os.name == "posix":
+            os.chmod(path, 0o600)
     except Exception:
         return jsonify({"error": "could not save the file"}), 500
     title = os.path.splitext(os.path.basename(f.filename))[0].strip() or "Local nasheed"
@@ -1280,6 +1325,7 @@ class DiscordBridge:
     RETRY_INTERVAL = 5
     HEARTBEAT_TIMEOUT = 120
     CONNECT_TIMEOUT = 10
+    MAX_FRAME_BYTES = 8 * 1024 * 1024
 
     def __init__(self):
         self._lock = threading.Lock()
@@ -1388,8 +1434,12 @@ class DiscordBridge:
                 if not chunk:
                     break
                 buf += chunk
+                oversized = False
                 while len(buf) >= 8:
                     length = int.from_bytes(buf[4:8], "little")
+                    if length > self.MAX_FRAME_BYTES:
+                        oversized = True
+                        break
                     if len(buf) < 8 + length:
                         break
                     opcode = int.from_bytes(buf[0:4], "little")
@@ -1404,6 +1454,8 @@ class DiscordBridge:
                             with self._lock:
                                 self._connected = True
                                 self._last_sent = None
+                if oversized:
+                    break
         except OSError:
             pass
         self._drop(sock)
@@ -1478,6 +1530,8 @@ def _discord_pref_save(changes):
             tmp = _DISCORD_PREF_FILE + ".tmp"
             with open(tmp, "w") as f:
                 json.dump(data, f)
+            if os.name == "posix":
+                os.chmod(tmp, 0o600)
             os.replace(tmp, _DISCORD_PREF_FILE)
         return True
     except Exception:
@@ -1704,6 +1758,8 @@ def _run_update(tag, url, name, size, digest=""):
                 got += len(chunk)
                 with _update_lock:
                     _update_state["downloaded"] = got
+        if os.name == "posix":
+            os.chmod(tmp, 0o600)
         os.replace(tmp, dest)
     except Exception as e:
         try:

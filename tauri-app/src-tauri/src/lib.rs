@@ -18,6 +18,35 @@ struct Backend {
     stdin: Mutex<Option<ChildStdin>>,
 }
 
+#[cfg(target_os = "android")]
+struct AndroidServer {
+    token: Option<String>,
+    error: Option<String>,
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+fn quran_api_token(
+    window: tauri::WebviewWindow,
+    server: tauri::State<'_, AndroidServer>,
+) -> Result<String, String> {
+    if window.label() != "main" {
+        return Err("token is only available to the main window".into());
+    }
+    let url = window.url().map_err(|err| err.to_string())?;
+    let trusted_page = (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
+        || (url.scheme() == "http" && url.host_str() == Some("tauri.localhost"))
+        || (url.scheme() == "http"
+            && url.host_str() == Some("127.0.0.1")
+            && url.port() == Some(5000));
+    if !trusted_page {
+        return Err("token is unavailable to this page".into());
+    }
+    server.token.clone().ok_or_else(|| {
+        server.error.clone().unwrap_or_else(|| "local server did not start".into())
+    })
+}
+
 #[cfg(not(target_os = "android"))]
 fn find_candidate_binary(prefix: &str) -> Option<PathBuf> {
     let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
@@ -188,6 +217,8 @@ pub fn run() {
         child: Mutex::new(None),
         stdin: Mutex::new(None),
     });
+    #[cfg(target_os = "android")]
+    let builder = builder.invoke_handler(tauri::generate_handler![quran_api_token]);
     builder
         .setup(|app| {
             #[cfg(target_os = "android")]
@@ -196,7 +227,14 @@ pub fn run() {
                     .path()
                     .app_local_data_dir()
                     .unwrap_or_else(|_| std::path::PathBuf::from("."));
-                let _ = server::start(dir, 5000);
+                let server_state = match server::start(dir, 5000) {
+                    Ok(token) => AndroidServer { token: Some(token), error: None },
+                    Err(err) => {
+                        eprintln!("error: Android local server failed to start: {err}");
+                        AndroidServer { token: None, error: Some(format!("Local server failed to start: {err}")) }
+                    }
+                };
+                app.manage(server_state);
             }
             #[cfg(not(target_os = "android"))]
             {

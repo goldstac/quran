@@ -27,21 +27,28 @@
   <p id="msg">Starting Quran…</p>
 </div>
 <script>
-  var tries = 0;
+  var lastError = 'The local server did not start.';
+  var invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
+  function showError() {
+    document.getElementById('spin').style.display = 'none';
+    var msg = document.getElementById('msg');
+    msg.className = 'err';
+    msg.textContent = lastError;
+  }
   (function poll() {
-    fetch('http://127.0.0.1:5000/', { mode: 'no-cors' })
-      .then(function () { location.replace('http://127.0.0.1:5000/'); })
-      .catch(function () {
-        if (++tries < 120) {
-          setTimeout(poll, 250);
-        } else {
-          document.getElementById('spin').style.display = 'none';
-          var msg = document.getElementById('msg');
-          msg.className = 'err';
-          msg.textContent =
-            'Could not reach the local server: is Python, flask, and yt-dlp installed?';
-        }
-      });
+    if (!invoke) {
+      lastError = 'The secure Android bridge is unavailable. Restart the app.';
+      showError();
+      return;
+    }
+    invoke('quran_api_token').then(function () {
+      // The command is available only after Rust successfully bound the local
+      // server. A port squatter makes server startup fail, so never redirect.
+      location.replace('http://127.0.0.1:5000/');
+    }).catch(function (error) {
+      lastError = error && error.message ? error.message : 'The local server could not be verified.';
+      showError();
+    });
   })();
 </script>
 </body>

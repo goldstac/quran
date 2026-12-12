@@ -1,5 +1,37 @@
 const API = '';
 
+interface Window {
+  __TAURI_INTERNALS__?: {
+    invoke<T>(command: string, args?: Record<string, unknown>): Promise<T>;
+  };
+}
+
+const androidApiToken =
+  /Android/i.test(navigator.userAgent) && window.__TAURI_INTERNALS__
+    ? window.__TAURI_INTERNALS__.invoke<string>('quran_api_token')
+    : null;
+if (androidApiToken) {
+  const nativeFetch = window.fetch.bind(window);
+  const androidApiReady = androidApiToken.then((token) =>
+    nativeFetch('/api/version', { headers: { 'X-Quran-Token': token } }).then((response) => {
+      if (!response.ok) throw new Error('The local Quran server could not be verified.');
+      return token;
+    }),
+  );
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const target = input instanceof Request ? input.url : String(input);
+    if (!target.startsWith('/api/') && !target.includes('://127.0.0.1:5000/api/')) {
+      return nativeFetch(input, init);
+    }
+    return androidApiReady.then((token) => {
+      const headers = new Headers(input instanceof Request ? input.headers : undefined);
+      new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+      headers.set('X-Quran-Token', token);
+      return nativeFetch(input, { ...init, headers });
+    });
+  };
+}
+
 interface Song {
   id: string;
   title: string;
@@ -3905,12 +3937,12 @@ async function initDiscord() {
 setInterval(pollDiscordStatus, 2000);
 
 window.addEventListener('pagehide', () => {
-  if (!discordEnabled || !navigator.sendBeacon) return;
+  if (!discordEnabled) return;
   const body = new Blob(
     [JSON.stringify({ enabled: false, activity: null })],
     { type: 'application/json' },
   );
-  navigator.sendBeacon(`${API}/api/discord`, body);
+  void fetch(`${API}/api/discord`, { method: 'POST', body, keepalive: true });
 });
 
 // --- SETTINGS ---

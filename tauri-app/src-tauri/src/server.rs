@@ -1,19 +1,22 @@
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
+use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const YT_KEY: &str = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8";
 const ANDROID_UA: &str = "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
 const VISIONOS_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 const UA: &str = "quran-app/1.0";
-const MAX_BODY: usize = 1024 * 1024 * 1024;
+const MAX_BODY: usize = 128 * 1024 * 1024;
+const MAX_SMALL_BODY: usize = 1024 * 1024;
+const MAX_CONNECTIONS: usize = 16;
+static ACTIVE_CONNECTIONS: AtomicUsize = AtomicUsize::new(0);
 const INDEX_HTML: &[u8] =
     include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../web/templates/index.html"));
 const APP_JS: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../web/static/app.js"));
@@ -64,22 +67,27 @@ pub struct State {
     provided: Mutex<Option<ProvidedCatalog>>,
     downloads: Mutex<HashMap<String, DownloadState>>,
     discord: Mutex<Value>,
+    auth_token: String,
 }
 
-pub fn start(data_dir: PathBuf, port: u16) -> std::io::Result<()> {
+pub fn start(data_dir: PathBuf, port: u16) -> std::io::Result<String> {
     let listener = TcpListener::bind(("127.0.0.1", port))?;
-    let state = Arc::new(init_state(data_dir));
+    let state = Arc::new(init_state(data_dir)?);
+    let token = state.auth_token.clone();
     thread::Builder::new()
         .name("quran-http".into())
         .spawn(move || serve_loop(listener, state))?;
-    Ok(())
+    Ok(token)
 }
 
-fn init_state(data_dir: PathBuf) -> State {
-    let _ = fs::create_dir_all(&data_dir);
+fn init_state(data_dir: PathBuf) -> std::io::Result<State> {
+    fs::create_dir_all(&data_dir)?;
+    let mut random = [0u8; 32];
+    fs::File::open("/dev/urandom")?.read_exact(&mut random)?;
+    let auth_token: String = random.iter().map(|byte| format!("{byte:02x}")).collect();
     let lib_path = data_dir.join("library.json");
     let library = load_library(&lib_path);
-    State {
+    Ok(State {
         stream_cache: Mutex::new(HashMap::new()),
         library: Mutex::new(library),
         lib_path,
@@ -87,8 +95,9 @@ fn init_state(data_dir: PathBuf) -> State {
         provided: Mutex::new(None),
         downloads: Mutex::new(HashMap::new()),
         discord: Mutex::new(load_json_file(&data_dir.join("discord.json"))),
+        auth_token,
         data_dir,
-    }
+    })
 }
 
 fn now_secs() -> f64 {
@@ -105,31 +114,80 @@ fn host_allowed(host: &str) -> bool {
 }
 
 fn origin_allowed(origin: &str) -> bool {
-    if origin == "tauri://localhost" || origin == "http://tauri.localhost" {
+    matches!(origin, "tauri://localhost" | "http://tauri.localhost" | "http://127.0.0.1:5000")
+}
+
+fn request_authenticated(
+    header: Option<&str>,
+    cookie: Option<&str>,
+    origin: Option<&str>,
+    referer: Option<&str>,
+    token: &str,
+) -> bool {
+    if header == Some(token) {
         return true;
     }
-    let Some((scheme, rest)) = origin.split_once("://") else {
-        return false;
-    };
-    if scheme != "http" && scheme != "https" {
-        return false;
+    let has_cookie = cookie
+        .unwrap_or("")
+        .split(';')
+        .map(str::trim)
+        .any(|part| part.strip_prefix("quran_cap=") == Some(token));
+    let trusted_document = origin.is_some_and(origin_allowed)
+        || referer.is_some_and(|value| {
+            value == "http://127.0.0.1:5000"
+                || value.starts_with("http://127.0.0.1:5000/")
+                || value.starts_with("http://127.0.0.1:5000?")
+        });
+    has_cookie && trusted_document
+}
+
+fn request_body_limit(path: &str) -> usize {
+    if path == "api/local" { MAX_BODY } else { MAX_SMALL_BODY }
+}
+
+fn normalized_route_path(path: &str) -> String {
+    path.split('/').skip(1).map(pct_decode).collect::<Vec<_>>().join("/")
+}
+
+fn is_api_path(path: &str) -> bool {
+    path == "api" || path.starts_with("api/")
+}
+
+#[cfg(test)]
+mod security_tests {
+    use super::{is_api_path, origin_allowed, request_authenticated, request_body_limit, MAX_BODY, MAX_SMALL_BODY, normalized_route_path};
+
+    #[test]
+    fn api_capability_is_required_for_header_or_session_cookie() {
+        assert!(request_authenticated(Some("secret"), None, None, None, "secret"));
+        assert!(request_authenticated(None, Some("theme=dark; quran_cap=secret"), None, Some("http://127.0.0.1:5000/"), "secret"));
+        assert!(request_authenticated(None, Some("quran_cap=secret"), Some("http://127.0.0.1:5000"), None, "secret"));
+        assert!(!request_authenticated(None, Some("quran_cap=secret"), Some("http://localhost:3000"), None, "secret"));
+        assert!(!request_authenticated(None, Some("quran_cap=secret"), None, Some("http://localhost:3000/"), "secret"));
+        assert!(!request_authenticated(None, Some("quran_cap=wrong"), None, Some("http://127.0.0.1:5000/"), "secret"));
+        assert!(!request_authenticated(None, None, None, None, "secret"));
     }
-    let host = match rest.find('/') {
-        Some(i) => &rest[..i],
-        None => rest,
-    };
-    let bare = if let Some(stripped) = host.strip_prefix('[') {
-        match stripped.find(']') {
-            Some(i) => &stripped[..i],
-            None => stripped,
-        }
-    } else {
-        match host.rfind(':') {
-            Some(i) => &host[..i],
-            None => host,
-        }
-    };
-    matches!(bare, "127.0.0.1" | "localhost" | "::1")
+
+    #[test]
+    fn only_local_imports_get_the_large_body_budget() {
+        assert_eq!(request_body_limit("api/local"), MAX_BODY);
+        assert_eq!(request_body_limit("api/library/clear"), MAX_SMALL_BODY);
+    }
+
+    #[test]
+    fn encoded_api_prefix_stays_protected() {
+        assert!(is_api_path(&normalized_route_path("/%61pi/library")));
+        assert!(is_api_path(&normalized_route_path("/api%2Flibrary")));
+        assert!(!is_api_path(&normalized_route_path("/static/app.js")));
+    }
+
+    #[test]
+    fn android_origin_guard_does_not_trust_other_local_ports() {
+        assert!(origin_allowed("http://127.0.0.1:5000"));
+        assert!(origin_allowed("tauri://localhost"));
+        assert!(!origin_allowed("http://localhost:3000"));
+        assert!(!origin_allowed("http://127.0.0.1:3000"));
+    }
 }
 
 fn load_json_file(path: &Path) -> Value {
@@ -160,10 +218,18 @@ fn save_json_file(path: &Path, value: &Value) {
 fn serve_loop(listener: TcpListener, state: Arc<State>) {
     for conn in listener.incoming() {
         let Ok(stream) = conn else { continue };
+        if ACTIVE_CONNECTIONS.fetch_add(1, Ordering::AcqRel) >= MAX_CONNECTIONS {
+            ACTIVE_CONNECTIONS.fetch_sub(1, Ordering::AcqRel);
+            drop(stream);
+            continue;
+        }
         let state = state.clone();
-        let _ = thread::spawn(move || {
+        if thread::Builder::new().name("quran-client".into()).spawn(move || {
             let _ = handle(stream, &state);
-        });
+            ACTIVE_CONNECTIONS.fetch_sub(1, Ordering::AcqRel);
+        }).is_err() {
+            ACTIVE_CONNECTIONS.fetch_sub(1, Ordering::AcqRel);
+        }
     }
 }
 
@@ -196,14 +262,48 @@ fn write_library(lib_path: &Path, lib: &Value) {
     write_json_atomic(lib_path, &body);
 }
 
+fn read_header_line<R: Read>(
+    reader: &mut R,
+    max_len: usize,
+    deadline: Instant,
+) -> std::io::Result<Option<Vec<u8>>> {
+    let mut line = Vec::new();
+    loop {
+        if Instant::now() >= deadline {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "request headers timed out",
+            ));
+        }
+        let mut byte = [0u8; 1];
+        match reader.read(&mut byte)? {
+            0 if line.is_empty() => return Ok(None),
+            0 => return Ok(Some(line)),
+            _ => {
+                line.push(byte[0]);
+                if line.len() > max_len {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        "request header line too long",
+                    ));
+                }
+                if byte[0] == b'\n' {
+                    return Ok(Some(line));
+                }
+            }
+        }
+    }
+}
+
 fn handle(mut stream: TcpStream, state: &Arc<State>) -> std::io::Result<()> {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(60)));
     let mut reader = BufReader::new(stream.try_clone()?);
-    let mut request_line = String::new();
-    if reader.read_line(&mut request_line)? == 0 {
+    let header_deadline = Instant::now() + Duration::from_secs(10);
+    let Some(request_line) = read_header_line(&mut reader, 8192, header_deadline)? else {
         return Ok(());
-    }
+    };
+    let request_line = String::from_utf8_lossy(&request_line);
     if request_line.len() > 8192 {
         return Ok(());
     }
@@ -216,16 +316,17 @@ fn handle(mut stream: TcpStream, state: &Arc<State>) -> std::io::Result<()> {
     let mut content_type: Option<String> = None;
     let mut host_header: Option<String> = None;
     let mut origin_header: Option<String> = None;
+    let mut referer_header: Option<String> = None;
+    let mut auth_header: Option<String> = None;
+    let mut cookie_header: Option<String> = None;
     let mut header_bytes: usize = 0;
     loop {
-        let mut line = String::new();
-        if reader.read_line(&mut line)? == 0 {
-            break;
-        }
+        let Some(line) = read_header_line(&mut reader, 32768, header_deadline)? else { break };
         header_bytes += line.len();
         if header_bytes > 32768 {
             return Ok(());
         }
+        let line = String::from_utf8_lossy(&line);
         let line = line.trim_end_matches(['\r', '\n']);
         if line.is_empty() {
             break;
@@ -245,31 +346,12 @@ fn handle(mut stream: TcpStream, state: &Arc<State>) -> std::io::Result<()> {
             host_header = Some(value.to_string());
         } else if lname == "origin" {
             origin_header = Some(value.to_string());
-        }
-    }
-
-    let mut body: Vec<u8> = Vec::new();
-    if content_length > 0 {
-        if content_length > MAX_BODY || body.try_reserve_exact(content_length).is_err() {
-            return send_raw(
-                &mut stream,
-                "413 Payload Too Large",
-                "text/plain",
-                b"request body too large",
-                !method.eq_ignore_ascii_case("HEAD"),
-            );
-        }
-        let mut remaining = content_length;
-        let mut chunk = [0u8; 65536];
-        while remaining > 0 {
-            let want = chunk.len().min(remaining);
-            match reader.read(&mut chunk[..want])? {
-                0 => break,
-                n => {
-                    body.extend_from_slice(&chunk[..n]);
-                    remaining -= n;
-                }
-            }
+        } else if lname == "referer" {
+            referer_header = Some(value.to_string());
+        } else if lname == "x-quran-token" {
+            auth_header = Some(value.to_string());
+        } else if lname == "cookie" {
+            cookie_header = Some(value.to_string());
         }
     }
 
@@ -295,6 +377,42 @@ fn handle(mut stream: TcpStream, state: &Arc<State>) -> std::io::Result<()> {
                 &json!({"error": "forbidden"}),
                 send_body,
             );
+        }
+    }
+
+    let authenticated = request_authenticated(
+        auth_header.as_deref(),
+        cookie_header.as_deref(),
+        origin_header.as_deref(),
+        referer_header.as_deref(),
+        &state.auth_token,
+    );
+    let route_path = normalized_route_path(&path);
+    if is_api_path(&route_path) && !authenticated {
+        return send_json(&mut stream, "403 Forbidden", &json!({"error":"forbidden"}), send_body);
+    }
+    let max_body = request_body_limit(&route_path);
+    if content_length > max_body {
+        return send_raw(&mut stream, "413 Payload Too Large", "text/plain", b"request body too large", send_body);
+    }
+
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
+    let mut body: Vec<u8> = Vec::new();
+    if content_length > 0 {
+        if body.try_reserve_exact(content_length).is_err() {
+            return send_raw(&mut stream, "413 Payload Too Large", "text/plain", b"request body too large", send_body);
+        }
+        let mut remaining = content_length;
+        let mut chunk = [0u8; 65536];
+        while remaining > 0 {
+            let want = chunk.len().min(remaining);
+            match reader.read(&mut chunk[..want])? {
+                0 => break,
+                n => {
+                    body.extend_from_slice(&chunk[..n]);
+                    remaining -= n;
+                }
+            }
         }
     }
 
@@ -326,11 +444,12 @@ fn handle(mut stream: TcpStream, state: &Arc<State>) -> std::io::Result<()> {
         ["static", "app_logo.png"] if method_get => {
             send_raw(&mut stream, "200 OK", "image/png", APP_LOGO, send_body)
         }
-        ["api", "version"] if method_get => send_json(
+        ["api", "version"] if method_get => send_auth_cookie_json(
             &mut stream,
             "200 OK",
             &json!({"version": env!("CARGO_PKG_VERSION"), "name": "Quran"}),
             send_body,
+            &state.auth_token,
         ),
         ["api", "provided"] if method_get => {
             let force = query_string(&query, "refresh") == "1";
@@ -1136,6 +1255,25 @@ fn send_json(
 ) -> std::io::Result<()> {
     let body = serde_json::to_vec(value).unwrap_or_else(|_| b"{}".to_vec());
     send_raw(stream, status, "application/json; charset=utf-8", &body, send_body)
+}
+
+fn send_auth_cookie_json(
+    stream: &mut TcpStream,
+    status: &str,
+    value: &Value,
+    send_body: bool,
+    token: &str,
+) -> std::io::Result<()> {
+    let body = serde_json::to_vec(value).unwrap_or_else(|_| b"{}".to_vec());
+    let header = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nSet-Cookie: quran_cap={token}; HttpOnly; SameSite=Strict; Path=/api\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(header.as_bytes())?;
+    if send_body {
+        stream.write_all(&body)?;
+    }
+    stream.flush()
 }
 
 fn api_agent() -> ureq::Agent {

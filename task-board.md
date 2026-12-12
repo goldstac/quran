@@ -316,6 +316,16 @@ matching section and note the platform when it is not cross-platform.
 
 ## Done
 
+- [x] Security remediation (2026-12-13): Flask rejects cross-port local origins
+  on mutations, secures existing and newly created POSIX data files, and caps
+  Discord IPC frames. Android's loopback APIs use a per-launch Tauri IPC
+  capability, normalized-path auth checks, an HttpOnly media cookie, bounded
+  request sizes/connections/header time, and fail-closed server startup. Python
+  tests (31), mypy, import, and TypeScript build pass. Android-gated Rust
+  compilation could not be verified locally: Cargo ran out of disk and only the
+  Linux Rust target is installed; CI release validation will compile and test
+  Android.
+
 - [x] Add a brand-colored Wave Reveal for prominent Quran actions
   (2026-12-10, base implementation committed as `07ecaf1`; scoped to Continue
   Reading and Listen on `development`): the expanding green, gold, and ivory
