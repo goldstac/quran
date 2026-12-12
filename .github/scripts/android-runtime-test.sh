@@ -46,10 +46,13 @@ adb forward tcp:5000 tcp:5000 || fail "adb forward to the device failed"
 UP=""
 i=0
 while [ $i -lt 90 ]; do
-  if curl -fsS -m 5 http://127.0.0.1:5000/ -o /dev/null \
-     && curl -fsS -m 5 http://127.0.0.1:5000/api/library -o /tmp/library.json; then
-    UP=1
-    break
+  if curl -fsS -m 5 http://127.0.0.1:5000/ -o /dev/null; then
+    API_STATUS=$(curl -sS -m 5 -o /tmp/library-unauthorized.json -w '%{http_code}' \
+      http://127.0.0.1:5000/api/library || true)
+    if [ "$API_STATUS" = "403" ]; then
+      UP=1
+      break
+    fi
   fi
   i=$((i + 1))
   sleep 1
@@ -58,9 +61,7 @@ if [ -z "$UP" ]; then
   dump_log
   fail "the in-app server never answered on 127.0.0.1:5000"
 fi
-echo "server answered, library:"
-cat /tmp/library.json
-echo
+echo "server answered and rejected unauthenticated API access (HTTP 403)"
 
 LOADED=""
 STUCK=""

@@ -323,8 +323,8 @@ matching section and note the platform when it is not cross-platform.
   request sizes/connections/header time, and fail-closed server startup. Python
   tests (31), mypy, import, and TypeScript build pass. Android-gated Rust
   compilation could not be verified locally: Cargo ran out of disk and only the
-  Linux Rust target is installed; CI release validation will compile and test
-  Android.
+  Linux Rust target is installed. The Android emulator check verifies the
+  server rejects unauthenticated API requests while the app WebView loads.
 
 - [x] Add a brand-colored Wave Reveal for prominent Quran actions
   (2026-12-10, base implementation committed as `07ecaf1`; scoped to Continue
