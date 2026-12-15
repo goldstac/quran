@@ -325,6 +325,8 @@ matching section and note the platform when it is not cross-platform.
   compilation could not be verified locally: Cargo ran out of disk and only the
   Linux Rust target is installed. The Android emulator check verifies the
   server rejects unauthenticated API requests while the app WebView loads.
+  Released in `v1.2.1-beta.3`; the earlier `beta.2` tag did not publish because
+  its emulator check still expected unauthenticated library access.
 
 - [x] Add a brand-colored Wave Reveal for prominent Quran actions
   (2026-12-10, base implementation committed as `07ecaf1`; scoped to Continue

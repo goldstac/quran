@@ -462,11 +462,19 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Find previous published release
+        id: previous-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES_TAG: ${{ github.ref_name }}
+        run: echo "tag=$(gh release list --limit 100 --json tagName --jq 'map(select(.tagName != env.NOTES_TAG)) | .[0].tagName // empty')" >> "$GITHUB_OUTPUT"
+
       - name: Write the release notes
         shell: bash
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_MODEL: ${{ vars.GROQ_MODEL || secrets.GROQ_MODEL || 'openai/gpt-oss-120b' }}
+          NOTES_PREV: ${{ steps.previous-release.outputs.tag }}
         run: bash .github/scripts/write-release-notes.sh
 
       - name: Create GitHub release
@@ -633,6 +641,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Find previous published release
+        id: previous-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES_TAG: ${{ inputs.notes_version || 'v0.0.0-smoke-test' }}
+        run: echo "tag=$(gh release list --limit 100 --json tagName --jq 'map(select(.tagName != env.NOTES_TAG)) | .[0].tagName // empty')" >> "$GITHUB_OUTPUT"
+
       - name: Generate and check sample release notes
         shell: bash
+        env:
+          NOTES_PREV: ${{ steps.previous-release.outputs.tag }}
         run: bash .github/scripts/release-notes-smoke-test.sh

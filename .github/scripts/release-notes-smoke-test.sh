@@ -70,7 +70,7 @@ else
   BULLETS=$(printf '%s' "$AI_TOP" | grep -c '^- ')
   NOTESTAG="${NOTES_TAG:-${GITHUB_REF_NAME:-}}"
   NOTESREF="${NOTES_REF:-${GITHUB_REF_NAME:-HEAD}}"
-  NOTESPREV=$(git describe --tags --abbrev=0 --match 'v*' "${NOTESREF}^" 2>/dev/null || true)
+  NOTESPREV="${NOTES_PREV:-$(git describe --tags --abbrev=0 --match 'v*' "${NOTESREF}^" 2>/dev/null || true)}"
   if [ -n "$NOTESPREV" ]; then NOTESRANGE="$NOTESPREV..$NOTESREF"; else NOTESRANGE="$NOTESREF"; fi
   NCHANGES=$(git log --no-merges --pretty=format:'%s' "$NOTESRANGE" | grep -cE '^(feat|fix|perf|revert|refactor)' || true)
   if [ "$NCHANGES" -eq 0 ]; then MINB=0
