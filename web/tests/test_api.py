@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import tempfile
@@ -458,3 +459,55 @@ def test_run_update_refuses_unsafe_inputs_without_writing(client):
     assert "unsafe installer" in backend._update_state["error"]
     with backend._update_lock:
         backend._update_state["state"] = "idle"
+
+
+def _write_catalog(tmp_path, entries):
+    catalog = tmp_path / "catalog"
+    (catalog / "audio").mkdir(parents=True)
+    (catalog / "covers").mkdir(parents=True)
+    (catalog / "index.json").write_text(
+        '{"version": 1, "nasheeds": ' + json.dumps(entries) + "}", encoding="utf-8"
+    )
+    return str(catalog)
+
+
+def test_provided_passes_lyrics_through(client, monkeypatch, tmp_path):
+    entries = [
+        {
+            "id": "with-lyrics",
+            "title": "With Lyrics",
+            "munshid": "Munshid",
+            "cover": "covers/with-lyrics.jpg",
+            "audio": "audio/with-lyrics.mp3",
+            "lyrics": {"ar": " نص عربي ", "en": "English text", "junk": "ignored"},
+        },
+        {
+            "id": "no-lyrics",
+            "title": "No Lyrics",
+            "munshid": "Munshid",
+            "cover": "covers/no-lyrics.jpg",
+            "audio": "audio/no-lyrics.mp3",
+            "lyrics": {"ar": "   ", "en": 42},
+        },
+    ]
+    monkeypatch.setattr(backend, "_PROVIDED_LOCAL_DIR", _write_catalog(tmp_path, entries))
+    songs = client.get("/api/provided").get_json()
+    assert songs[0]["lyrics"] == {"ar": "نص عربي", "en": "English text"}
+    assert "lyrics" not in songs[1]
+
+
+def test_provided_lyrics_are_capped(client, monkeypatch, tmp_path):
+    entries = [
+        {
+            "id": "long-lyrics",
+            "title": "Long",
+            "munshid": "Munshid",
+            "cover": "covers/long-lyrics.jpg",
+            "audio": "audio/long-lyrics.mp3",
+            "lyrics": {"ar": "x" * 50000, "en": "y" * 50000},
+        }
+    ]
+    monkeypatch.setattr(backend, "_PROVIDED_LOCAL_DIR", _write_catalog(tmp_path, entries))
+    songs = client.get("/api/provided").get_json()
+    assert len(songs[0]["lyrics"]["ar"]) == 20000
+    assert len(songs[0]["lyrics"]["en"]) == 20000

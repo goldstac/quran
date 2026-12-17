@@ -951,6 +951,19 @@ _provided_lock = threading.Lock()
 _provided_id_re = re.compile(r"^([a-z0-9]+(?:-[a-z0-9]+)*)$")
 
 
+def _clean_lyrics(raw):
+    if not isinstance(raw, dict):
+        return None
+    out = {}
+    for key in ("ar", "en"):
+        text = raw.get(key)
+        if isinstance(text, str):
+            text = text.strip()
+            if text:
+                out[key] = text[:20000]
+    return out or None
+
+
 def _load_provided_catalog(force=False):
     with _provided_lock:
         if not force and time.time() < _provided_cache["expires"]:
@@ -978,7 +991,11 @@ def _load_provided_catalog(force=False):
             continue
         if not re.fullmatch(rf"covers/{re.escape(sid)}\.(?:jpg|jpeg|png|webp)", cover):
             continue
-        items.append({"id": sid, "title": title, "munshid": munshid, "cover": cover})
+        entry = {"id": sid, "title": title, "munshid": munshid, "cover": cover}
+        lyrics = _clean_lyrics(item.get("lyrics"))
+        if lyrics:
+            entry["lyrics"] = lyrics
+        items.append(entry)
     with _provided_lock:
         _provided_cache.update(items=items, expires=time.time() + 300)
     return items
@@ -1041,6 +1058,7 @@ def api_provided():
         "channel": item["munshid"],
         "thumbnail": "/api/provided/cover/provided-" + item["id"],
         "provided": True,
+        **({"lyrics": item["lyrics"]} if item.get("lyrics") else {}),
     } for item in items])
 
 
