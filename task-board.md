@@ -316,6 +316,31 @@ matching section and note the platform when it is not cross-platform.
 
 ## Done
 
+- [x] Bilingual lyrics for Provided Nasheeds through Groq (2026-12-17):
+  `transcribe-catalog.py` transcribes the Arabic with
+  `whisper-large-v3-turbo` and translates with `whisper-large-v3`, writing
+  `lyrics: {ar, en}` into `catalog/index.json` (`--id`, `--force`,
+  `--dry-run`; fails without `GROQ_API_KEY`, rejects ids outside the
+  catalog pattern). Both backends pass a cleaned copy through
+  `/api/provided`: trimmed strings, 20000 char cap, non-string or blank
+  parts dropped, the key omitted entirely when nothing survives (2 new
+  pytest cases). Provided rows get a lyrics button that opens a modal with
+  the Arabic right-aligned in Naskh above the English translation, with
+  English/Tamil labels, `?v=lyrics-1` cache bust. A dispatch-only
+  `catalog-lyrics.yml` workflow runs the script with the repo's
+  `GROQ_API_KEY` secret and commits the result back to the branch; it had
+  to be registered on `main` as well because GitHub only lists workflows
+  that exist on the default branch (identical file, so a later
+  development to main merge stays clean). Verified: mock-Groq end-to-end
+  script run (writes lyrics, second run says nothing to do, a 401 leaves
+  no partial write), 33 pytest + mypy + clean import, scratch-crate
+  `cargo check` for `server.rs`, jsdom smoke plus a lyrics flow test
+  (provided nav, row, button, modal content, backdrop close), and a real
+  dispatch (run 49966560891, 14s) that filled in real lyrics for
+  `nurullah-hadeena` and was confirmed served by the Flask test client.
+  Whisper hears sung audio imperfectly, so `catalog/README.md` says to
+  review and hand-edit `index.json` before publishing.
+
 - [x] Security remediation (2026-12-13): Flask rejects cross-port local origins
   on mutations, secures existing and newly created POSIX data files, and caps
   Discord IPC frames. Android's loopback APIs use a per-launch Tauri IPC
