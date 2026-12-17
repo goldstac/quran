@@ -44,6 +44,7 @@ interface Song {
   local?: boolean;
   downloaded?: boolean;
   provided?: boolean;
+  lyrics?: { ar?: string; en?: string };
   kind?: 'quran';
   stream_url?: string;
   arabic?: string;
@@ -213,6 +214,10 @@ const I18N: Record<Lang, Record<string, string>> = {
     'row.disc_shown': 'Shown in Discord',
     'row.disc_hidden': 'Hidden from Discord',
     'row.read': 'Read',
+    'row.lyrics': 'Lyrics',
+    'lyrics.title': 'Lyrics',
+    'lyrics.ar_label': 'Arabic',
+    'lyrics.en_label': 'Translation',
     'row.remove': 'Remove',
     'row.remove_named': 'Remove {q}',
     'modal.cancel': 'Cancel',
@@ -478,6 +483,10 @@ const I18N: Record<Lang, Record<string, string>> = {
     'row.disc_shown': 'Discord-ல் காட்டப்படுகிறது',
     'row.disc_hidden': 'Discord-ல் மறைக்கப்பட்டது',
     'row.read': 'படி',
+    'row.lyrics': 'வரிகள்',
+    'lyrics.title': 'வரிகள்',
+    'lyrics.ar_label': 'அரபு',
+    'lyrics.en_label': 'மொழிபெயர்ப்பு',
     'row.remove': 'நீக்கு',
     'row.remove_named': '{q} நீக்கு',
     'modal.cancel': 'ரத்து',
@@ -2509,6 +2518,7 @@ function makeRow(song: Song, idx: number, ctx: string): HTMLElement {
       ${canRemove ? `<button class="track-act rem-act" title="${esc(t('row.remove'))}"><i class="fa-solid fa-trash"></i></button>` : ''}
       ${isQuran ? '' : `<button class="track-act fav-act" title="${esc(t('row.like'))}"><i class="${heart}"></i></button>
       <button class="track-act pl-act" title="${esc(t('row.add_pl'))}"><i class="fa-solid fa-plus"></i></button>
+      ${isProvided && (song.lyrics?.ar || song.lyrics?.en) ? `<button class="track-act lyrics-act" title="${esc(t('row.lyrics'))}"><i class="fa-solid fa-closed-captioning"></i></button>` : ''}
       ${isProvided ? `<a class="track-act provided-download-act" href="/api/provided/audio/${encodeURIComponent(song.id)}?download=1" download title="${esc(t('player.dl_mp3'))}" aria-label="${esc(t('player.dl_mp3'))}"><i class="fa-solid fa-download"></i></a>` : isLocal ? '' : `<button class="track-act dl-act" title="${esc(t('row.dl'))}"><i class="fa-solid fa-download"></i></button>`}
       ${isLocal || isProvided ? '' : `<button class="track-act yt-act" title="${esc(t('row.yt'))}"><i class="fa-brands fa-youtube"></i></button>`}
       <button class="track-act disc-act" title="${esc(t('row.disc_shown'))}"><i class="fa-solid fa-eye"></i></button>`}
@@ -2557,6 +2567,10 @@ function makeRow(song: Song, idx: number, ctx: string): HTMLElement {
     if (dlBtn && !isProvided) {
       dlBtnUi(dlBtn, song.id);
       dlBtn.addEventListener('click', (e) => { e.stopPropagation(); void dlAction(song); });
+    }
+    const lyricsBtn = r.querySelector<HTMLElement>('.lyrics-act');
+    if (lyricsBtn) {
+      lyricsBtn.addEventListener('click', (e) => { e.stopPropagation(); showLyrics(song); });
     }
     const discBtn = r.querySelector<HTMLElement>('.disc-act');
     if (discBtn) {
@@ -3431,6 +3445,30 @@ async function loadProvided(force = false) {
 }
 
 $('#provided-refresh').addEventListener('click', () => void loadProvided(true));
+
+function showLyrics(song: Song) {
+  const content = document.createElement('div');
+  content.className = 'modal-body lyrics-body';
+  const blocks: [string, string | undefined, string][] = [
+    ['lyrics-ar', song.lyrics?.ar, 'lyrics.ar_label'],
+    ['lyrics-en', song.lyrics?.en, 'lyrics.en_label'],
+  ];
+  for (const [cls, text, labelKey] of blocks) {
+    const value = (text || '').trim();
+    if (!value) continue;
+    const wrap = document.createElement('div');
+    wrap.className = cls;
+    const label = document.createElement('div');
+    label.className = 'lyrics-label';
+    label.textContent = t(labelKey);
+    const body = document.createElement('div');
+    body.className = 'lyrics-text';
+    body.textContent = value;
+    wrap.append(label, body);
+    content.appendChild(wrap);
+  }
+  new Modal(t('lyrics.title'), content, undefined, 'modal-lyrics');
+}
 
 async function loadLib(mode: string | undefined) {
   const lib = await getJSON<Library>(`${API}/api/library`);

@@ -673,6 +673,18 @@ body{
 .modal-btn:hover{background:rgba(255,255,255,.1)}
 .modal-btn-primary{background:#1db954;color:#000}
 .modal-btn-primary:hover{background:#1ed760}
+.modal-lyrics{width:min(560px,92vw)}
+.lyrics-body{gap:18px;max-height:60vh;overflow-y:auto;padding-right:4px}
+.lyrics-label{
+  font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;
+  color:rgba(244,241,232,.45);margin-bottom:6px;
+}
+.lyrics-text{white-space:pre-wrap;font-size:15px;line-height:1.7;color:rgba(244,241,232,.9)}
+.lyrics-ar .lyrics-text{
+  font-family:'Noto Naskh Arabic',serif;font-size:22px;line-height:2.1;
+  text-align:right;direction:rtl;color:#f4f1e8;
+}
+.lyrics-en .lyrics-text{font-family:Lora,serif}
 .modal-list{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow-y:auto}
 .modal-opt{
   background:none;border:none;color:#fff;text-align:left;font-size:14px;
