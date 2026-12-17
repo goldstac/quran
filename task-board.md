@@ -332,7 +332,9 @@ matching section and note the platform when it is not cross-platform.
   (2026-12-10, base implementation committed as `07ecaf1`; scoped to Continue
   Reading and Listen on `development`): the expanding green, gold, and ivory
   wave begins at the clicked action, then reveals the reader or player. It
-  respects reduced-motion preferences.
+  respects reduced-motion preferences. The 1.15 second sweep now holds its
+  expanded shape through a 0.55 second fade, so the incoming player can finish
+  sliding into view underneath it.
 
 - [x] Add an animated, collapsible app sidebar (2026-12-10, committed as
   `07ecaf1` on `development`): desktop navigation folds to a persisted icon rail with

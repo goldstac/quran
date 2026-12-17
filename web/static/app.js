@@ -1070,6 +1070,7 @@ function waveReveal(event, reveal) {
         if (animation.animationName === 'screen-wave-expand' && !revealed) {
             revealed = true;
             reveal();
+            wave.style.clipPath = `circle(160vmax at ${x}px ${y}px)`;
             wave.classList.add('screen-wave-release');
         }
         else if (animation.animationName === 'screen-wave-release') {

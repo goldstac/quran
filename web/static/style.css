@@ -1692,9 +1692,9 @@ body{
     radial-gradient(circle at var(--wave-x) var(--wave-y),rgba(9,14,11,.98) 0 46%,rgba(9,14,11,.35) 61%,transparent 76%),
     conic-gradient(from 22deg,#1db954 0deg,#80d597 62deg,#e8d7aa 126deg,#f4f1e8 174deg,#c9a86c 236deg,#237344 302deg,#1db954 360deg);
   filter:saturate(.82);will-change:clip-path,opacity;
-  animation:screen-wave-expand .48s cubic-bezier(.22,.78,.28,1) forwards;
+  animation:screen-wave-expand 1.15s cubic-bezier(.22,.78,.28,1) forwards;
 }
-.screen-wave.screen-wave-release{animation:screen-wave-release .2s ease-out forwards}
+.screen-wave.screen-wave-release{clip-path:circle(160vmax at var(--wave-x) var(--wave-y));animation:screen-wave-release .55s ease-out forwards}
 @keyframes screen-wave-expand{
   to{clip-path:circle(160vmax at var(--wave-x) var(--wave-y))}
 }
