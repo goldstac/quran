@@ -43,6 +43,7 @@ struct ProvidedItem {
     title: String,
     munshid: String,
     cover: String,
+    lyrics: Option<Value>,
 }
 
 struct ProvidedCatalog {
@@ -458,13 +459,17 @@ fn handle(mut stream: TcpStream, state: &Arc<State>) -> std::io::Result<()> {
                     let out: Vec<Value> = items
                         .iter()
                         .map(|item| {
-                            json!({
+                            let mut song = json!({
                                 "id": format!("provided-{}", item.id),
                                 "title": item.title,
                                 "channel": item.munshid,
                                 "thumbnail": format!("/api/provided/cover/provided-{}", item.id),
                                 "provided": true,
-                            })
+                            });
+                            if let Some(lyrics) = &item.lyrics {
+                                song["lyrics"] = lyrics.clone();
+                            }
+                            song
                         })
                         .collect();
                     send_json(&mut stream, "200 OK", &Value::Array(out), send_body)
@@ -1876,6 +1881,27 @@ fn valid_cover(id: &str, cover: &str) -> bool {
     }
 }
 
+fn clean_lyrics(raw: Option<&Value>) -> Option<Value> {
+    let obj = raw?.as_object()?;
+    let mut out = serde_json::Map::new();
+    for key in ["ar", "en"] {
+        if let Some(text) = obj.get(key).and_then(|v| v.as_str()) {
+            let text = text.trim();
+            if !text.is_empty() {
+                out.insert(
+                    key.to_string(),
+                    Value::String(text.chars().take(20000).collect()),
+                );
+            }
+        }
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(Value::Object(out))
+    }
+}
+
 fn provided_catalog(state: &State, force: bool) -> Result<Vec<ProvidedItem>, String> {
     {
         let cache = state.provided.lock().unwrap();
@@ -1917,6 +1943,7 @@ fn provided_catalog(state: &State, force: bool) -> Result<Vec<ProvidedItem>, Str
             title: title.trim().to_string(),
             munshid: munshid.trim().to_string(),
             cover: cover.to_string(),
+            lyrics: clean_lyrics(entry.get("lyrics")),
         });
     }
     *state.provided.lock().unwrap() = Some(ProvidedCatalog {
