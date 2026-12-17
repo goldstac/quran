@@ -1,0 +1,66 @@
+name: Catalog lyrics
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Catalog id to fill in (empty means every nasheed missing lyrics)
+        required: false
+        default: ""
+      force:
+        description: Redo nasheeds that already have lyrics
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  lyrics:
+    name: Transcribe and translate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Transcribe and translate with groq
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TARGET_ID: ${{ inputs.id }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          if ! git symbolic-ref -q HEAD >/dev/null; then
+            echo "::error::run this on a branch, not a tag"
+            exit 1
+          fi
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "::error::GROQ_API_KEY secret is not set"
+            exit 1
+          fi
+          if [ -n "$TARGET_ID" ] && ! printf '%s' "$TARGET_ID" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+            echo "::error::bad catalog id: $TARGET_ID"
+            exit 1
+          fi
+          args=""
+          if [ -n "$TARGET_ID" ]; then args="$args --id $TARGET_ID"; fi
+          if [ "$FORCE" = "true" ]; then args="$args --force"; fi
+          python3 transcribe-catalog.py $args
+
+      - name: Commit the catalog
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- catalog/index.json; then
+            echo "catalog unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog/index.json
+          git commit -m "chore(catalog): fill in nasheed lyrics with groq"
+          git push
